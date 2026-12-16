@@ -5,7 +5,7 @@ import type { Player } from "@common/types";
 interface BaseReward {
   id: string;
   name: string;
-  // Mikä tahansa näistä bädgeistä avaa palkinnon
+  // Mikä tahansa näistä bädgeistä avaa palkinnon. Tyhjä lista: kaikille auki
   badgeIds: string[];
 }
 
@@ -33,6 +33,62 @@ export type RewardKind = Reward["kind"];
 export type RewardChoices = Record<RewardKind, string | null>;
 
 export const REWARDS: Reward[] = [
+  {
+    kind: "nicknameStyleId",
+    id: "rainbow",
+    name: "Rainbow",
+    badgeIds: [],
+    className: "nick-rainbow",
+  },
+  {
+    kind: "nicknameStyleId",
+    id: "prodeko",
+    name: "Prodeko blue",
+    badgeIds: [],
+    className: "nick-prodeko",
+  },
+  {
+    kind: "nicknameStyleId",
+    id: "mint",
+    name: "Mint",
+    badgeIds: [],
+    className: "nick-mint",
+  },
+  {
+    kind: "nicknameStyleId",
+    id: "sunset",
+    name: "Sunset",
+    badgeIds: ["ten-wins"],
+    className: "nick-sunset",
+  },
+  {
+    kind: "nicknameStyleId",
+    id: "neon-pink",
+    name: "Neon pink",
+    badgeIds: ["fifty-wins"],
+    className: "nick-neon-pink",
+  },
+  {
+    kind: "nicknameStyleId",
+    id: "flame",
+    name: "Fire",
+    badgeIds: ["ten-win-streak"],
+    className: "nick-flame",
+  },
+  {
+    kind: "nicknameStyleId",
+    id: "eight-ball",
+    name: "Eight-ball",
+    badgeIds: ["hundred-opponents"],
+    className: "nick-eight-ball",
+  },
+  {
+    kind: "nicknameStyleId",
+    id: "holographic",
+    name: "Hologram",
+    badgeIds: ["two-fifty-wins"],
+    className: "nick-holographic",
+  },
   {
     kind: "nicknameStyleId",
     id: "bronze",
@@ -70,6 +126,70 @@ export const REWARDS: Reward[] = [
   },
   {
     kind: "animatedEmojiId",
+    id: "rainbow",
+    name: "Rainbow",
+    badgeIds: [],
+    glyph: "🌈",
+    src: "/emojis/rainbow.webp",
+  },
+  {
+    kind: "animatedEmojiId",
+    id: "party",
+    name: "Party",
+    badgeIds: ["ten-games"],
+    glyph: "🎉",
+    src: "/emojis/party.webp",
+  },
+  {
+    kind: "animatedEmojiId",
+    id: "rocket",
+    name: "Rocket",
+    badgeIds: ["three-win-streak"],
+    glyph: "🚀",
+    src: "/emojis/rocket.webp",
+  },
+  {
+    kind: "animatedEmojiId",
+    id: "cheers",
+    name: "Cheers",
+    badgeIds: ["ten-opponents"],
+    glyph: "🥂",
+    src: "/emojis/cheers.webp",
+  },
+  {
+    kind: "animatedEmojiId",
+    id: "unicorn",
+    name: "Unicorn",
+    badgeIds: ["fifty-opponents"],
+    glyph: "🦄",
+    src: "/emojis/unicorn.webp",
+  },
+  {
+    kind: "animatedEmojiId",
+    id: "hundred",
+    name: "Hundred",
+    badgeIds: ["hundred-games"],
+    glyph: "💯",
+    src: "/emojis/hundred.webp",
+  },
+  {
+    kind: "animatedEmojiId",
+    id: "skull",
+    name: "Skull",
+    badgeIds: ["rival-tamer-ten"],
+    glyph: "💀",
+    src: "/emojis/skull.webp",
+  },
+  {
+    kind: "animatedEmojiId",
+    id: "crown",
+    name: "Crown",
+    badgeIds: ["two-fifty-wins"],
+    glyph: "👑",
+    src: "/emojis/crown.webp",
+  },
+  {
+    kind: "animatedEmojiId",
     id: "fire",
     name: "Flame",
     badgeIds: ["five-win-streak"],
@@ -100,6 +220,55 @@ export const REWARDS: Reward[] = [
     badgeIds: ["vesiviikko-first", "vesiviikko-second", "vesiviikko-third"],
     glyph: "🏆",
     src: "/emojis/trophy.webp",
+  },
+  {
+    kind: "backgroundId",
+    id: "rainbow",
+    name: "Rainbow",
+    badgeIds: [],
+    className: "bg-rainbow",
+  },
+  {
+    kind: "backgroundId",
+    id: "prodeko",
+    name: "Overalls",
+    badgeIds: [],
+    className: "bg-prodeko",
+  },
+  {
+    kind: "backgroundId",
+    id: "wappu",
+    name: "Wappu",
+    badgeIds: ["ten-wins"],
+    className: "bg-wappu",
+  },
+  {
+    kind: "backgroundId",
+    id: "sauna",
+    name: "Sauna",
+    badgeIds: ["three-win-streak"],
+    className: "bg-sauna",
+  },
+  {
+    kind: "backgroundId",
+    id: "sitsit",
+    name: "Sitsit",
+    badgeIds: ["rivalry-ten"],
+    className: "bg-sitsit",
+  },
+  {
+    kind: "backgroundId",
+    id: "aurora",
+    name: "Northern lights",
+    badgeIds: ["fifty-opponents"],
+    className: "bg-aurora",
+  },
+  {
+    kind: "backgroundId",
+    id: "rack",
+    name: "Guild room",
+    badgeIds: ["hundred-wins"],
+    className: "bg-rack",
   },
   {
     kind: "backgroundId",
@@ -140,6 +309,7 @@ export const getReward = <K extends RewardKind>(
   );
 
 export const isRewardUnlocked = (reward: Reward, unlockedBadgeIds: string[]) =>
+  reward.badgeIds.length === 0 ||
   reward.badgeIds.some((id) => unlockedBadgeIds.includes(id));
 
 /**

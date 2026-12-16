@@ -4,6 +4,7 @@ import { getPlayerStats } from "@server/db/games/derivatives";
 import { PlayerBadgeModel, PlayerModel } from "@server/models";
 
 import { isPlayerInSeasonTopTen } from ".";
+import { getExtraAchievementStats } from "./achievementStats";
 
 const getAwardedBadgeIds = async (playerId: number): Promise<string[]> => {
   const awardedBadges = await PlayerBadgeModel.findAll({
@@ -28,13 +29,17 @@ const awardManualBadge = async (
 };
 
 const getPlayerProgressForId = async (playerId: number) => {
-  const [stats, seasonTopTen, awardedBadgeIds] = await Promise.all([
+  const [stats, extraStats, seasonTopTen, awardedBadgeIds] = await Promise.all([
     getPlayerStats(playerId),
+    getExtraAchievementStats(playerId),
     isPlayerInSeasonTopTen(playerId),
     getAwardedBadgeIds(playerId),
   ]);
 
-  return getPlayerProgress(stats, { seasonTopTen, awardedBadgeIds });
+  return getPlayerProgress(
+    { ...stats, ...extraStats },
+    { seasonTopTen, awardedBadgeIds },
+  );
 };
 
 export { getAwardedBadgeIds, awardManualBadge, getPlayerProgressForId };

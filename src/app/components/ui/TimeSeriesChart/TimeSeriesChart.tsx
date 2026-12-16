@@ -16,11 +16,10 @@ type HeightOptions = "100%" | "75%" | "50%";
 type Props = {
   gameData: TimeSeriesGame[];
   dataName: string;
-  chartTitle: string;
   height?: HeightOptions;
 };
 
-const TimeSeriesChart = ({ gameData, dataName, chartTitle, height }: Props) => {
+const TimeSeriesChart = ({ gameData, dataName, height }: Props) => {
   const eloData = gameData.map((game) => game.currentElo);
 
   // Do not show the graph if data includes only one entry (DEFAULT_ELO)
@@ -107,17 +106,6 @@ const TimeSeriesChart = ({ gameData, dataName, chartTitle, height }: Props) => {
       width: 4,
     },
 
-    // Main title
-    title: {
-      align: "center",
-      text: chartTitle,
-      offsetY: 20,
-      style: {
-        color: `${white}`,
-        fontSize: "2.4rem",
-      },
-    },
-
     // Pops up while hovering over data points and gives info on them
     // Custom example: https://codepen.io/apexcharts/pen/NBdyvV
     // Rendering custom tooltips: https://github.com/apexcharts/react-apexcharts/issues/65
@@ -140,12 +128,12 @@ const TimeSeriesChart = ({ gameData, dataName, chartTitle, height }: Props) => {
         },
       },
       title: {
-        text: "Game Number",
+        text: "Game number",
         style: {
           color: `${white}`,
-          fontSize: "2rem",
+          fontSize: "0.875rem",
+          fontWeight: 400,
         },
-        offsetY: 100,
       },
     },
 
@@ -157,13 +145,6 @@ const TimeSeriesChart = ({ gameData, dataName, chartTitle, height }: Props) => {
         },
         style: {
           colors: `${white}`,
-        },
-      },
-      title: {
-        text: "Fargo",
-        style: {
-          color: `${white}`,
-          fontSize: "2rem",
         },
       },
     },
