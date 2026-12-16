@@ -94,9 +94,21 @@ Player.init(
       allowNull: true,
       defaultValue: null,
     },
-    nineBallElo: { type: DataTypes.DOUBLE, allowNull: false, defaultValue: 400 },
-    nineBallSeasonElo: { type: DataTypes.DOUBLE, allowNull: true, defaultValue: null },
-    nineBallLatestSeasonId: { type: DataTypes.INTEGER, allowNull: true, defaultValue: null },
+    nineBallElo: {
+      type: DataTypes.DOUBLE,
+      allowNull: false,
+      defaultValue: 400,
+    },
+    nineBallSeasonElo: {
+      type: DataTypes.DOUBLE,
+      allowNull: true,
+      defaultValue: null,
+    },
+    nineBallLatestSeasonId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: null,
+    },
     emoji: {
       type: DataTypes.STRING,
       allowNull: false,
@@ -112,8 +124,8 @@ Player.init(
     timestamps: true,
     modelName: "player",
     hooks: {
-      async afterCreate(attrs) {
-        await attrs.reload();
+      async afterCreate(attrs, { transaction }) {
+        await attrs.reload({ transaction });
       },
     },
   },

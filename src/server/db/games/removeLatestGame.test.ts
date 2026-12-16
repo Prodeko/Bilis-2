@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { removeLatestGame } from "@server/db/games";
+import { NotLatestGameError, removeLatestGame } from "@server/db/games";
 
 const LATEST_GAME = {
   id: 1230,
@@ -13,6 +13,17 @@ const mockFindOne = jest.fn((..._a: any) => LATEST_GAME);
 
 const mockDestroy = jest.fn();
 const mockUpdatePlayerById = jest.fn();
+
+const TRANSACTION = "transaction";
+jest.mock("@server/utils/dbConf", () => ({
+  __esModule: true,
+  default: {
+    sequelize: {
+      query: jest.fn(),
+      transaction: (change: any) => change("transaction"),
+    },
+  },
+}));
 
 jest.mock("@server/models", () => ({
   GameModel: {
@@ -35,7 +46,11 @@ describe("remove latest game", () => {
 
     expect(mockFindOne).toHaveBeenNthCalledWith(1, {
       where: { gameType: "8ball" },
-      order: [["createdAt", "DESC"]],
+      order: [
+        ["createdAt", "DESC"],
+        ["id", "DESC"],
+      ],
+      transaction: TRANSACTION,
     });
   });
 
@@ -46,6 +61,7 @@ describe("remove latest game", () => {
       where: {
         id: LATEST_GAME.id,
       },
+      transaction: TRANSACTION,
     });
   });
 
@@ -58,12 +74,49 @@ describe("remove latest game", () => {
       expect.objectContaining({
         elo: LATEST_GAME.winnerEloBefore,
       }),
+      TRANSACTION,
     );
     expect(mockUpdatePlayerById).toHaveBeenCalledWith(
       LATEST_GAME.loserId,
       expect.objectContaining({
         elo: LATEST_GAME.loserEloBefore,
       }),
+      TRANSACTION,
+    );
+  });
+
+  test("does nothing when the expected game is no longer the latest", async () => {
+    await expect(removeLatestGame("8ball", LATEST_GAME.id - 1)).rejects.toThrow(
+      NotLatestGameError,
+    );
+    expect(mockDestroy).not.toHaveBeenCalled();
+    expect(mockUpdatePlayerById).not.toHaveBeenCalled();
+  });
+
+  test("takes season data from each player's newest remaining game", async () => {
+    // Voittaja hävisi edellisen kausipelinsä, häviäjällä ei ole muita pelejä
+    mockFindOne
+      .mockReturnValueOnce(LATEST_GAME)
+      .mockReturnValueOnce({
+        winnerId: 9,
+        loserId: LATEST_GAME.winnerId,
+        seasonId: 5,
+        winnerSeasonEloAfter: 430,
+        loserSeasonEloAfter: 380,
+      } as any)
+      .mockReturnValueOnce(null as any);
+
+    await removeLatestGame();
+
+    expect(mockUpdatePlayerById).toHaveBeenCalledWith(
+      LATEST_GAME.winnerId,
+      expect.objectContaining({ latestSeasonId: 5, seasonElo: 380 }),
+      TRANSACTION,
+    );
+    expect(mockUpdatePlayerById).toHaveBeenCalledWith(
+      LATEST_GAME.loserId,
+      expect.objectContaining({ latestSeasonId: null, seasonElo: null }),
+      TRANSACTION,
     );
   });
 
@@ -72,7 +125,11 @@ describe("remove latest game", () => {
 
     expect(mockFindOne).toHaveBeenNthCalledWith(1, {
       where: { gameType: "9ball" },
-      order: [["createdAt", "DESC"]],
+      order: [
+        ["createdAt", "DESC"],
+        ["id", "DESC"],
+      ],
+      transaction: TRANSACTION,
     });
   });
 
@@ -92,10 +149,12 @@ describe("remove latest game", () => {
       expect(mockUpdatePlayerById).toHaveBeenCalledWith(
         id,
         expect.objectContaining({ nineBallElo: elo }),
+        TRANSACTION,
       );
       expect(mockUpdatePlayerById).not.toHaveBeenCalledWith(
         id,
         expect.objectContaining({ elo: expect.anything() }),
+        TRANSACTION,
       );
     }
   });

@@ -109,8 +109,8 @@ Game.init(
       },
     },
     hooks: {
-      async afterCreate(attrs) {
-        await attrs.reload();
+      async afterCreate(attrs, { transaction }) {
+        await attrs.reload({ transaction });
       },
     },
     indexes: [
