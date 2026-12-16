@@ -1,6 +1,7 @@
 import {
   type BracketMatch,
   createEmptyBracket,
+  getLatestResult,
   groupByRound,
   settleBracket,
 } from "./bracket";
@@ -64,5 +65,37 @@ describe("bracket", () => {
   test("settling again changes nothing", () => {
     const matches = win(bracket([1, 2, 3, null, 5, 6, null, null]), 0, 2);
     expect(settleBracket(matches)).toEqual(matches);
+  });
+
+  test("undoing a result also clears the walkovers it led to", () => {
+    // Pelaaja 1 tai 2 pääsee finaaliin ilman vastustajaa
+    const started = settleBracket(bracket([1, 2, null, null]));
+    const played = win(started, 0, 1);
+    expect(final(played)?.winnerId).toBe(1);
+
+    const undone = settleBracket(
+      played.map((match) =>
+        match.id === 0 ? { ...match, winnerId: null } : match,
+      ),
+    );
+    expect(undone).toEqual(started);
+  });
+
+  test("the latest result ignores walkovers and unplayed matches", () => {
+    const match = { round: 1, matchNumber: 0, playerOneId: 1, playerTwoId: 2 };
+    const matches = [
+      { ...match, id: 1, winnerId: 1, updatedAt: "2026-12-16T10:00:00Z" },
+      { ...match, id: 2, winnerId: 2, updatedAt: "2026-12-16T11:00:00Z" },
+      { ...match, id: 3, winnerId: null, updatedAt: "2026-12-16T12:00:00Z" },
+      {
+        ...match,
+        id: 4,
+        playerTwoId: null,
+        winnerId: 1,
+        updatedAt: "2026-12-16T13:00:00Z",
+      },
+    ];
+    expect(getLatestResult(matches)?.id).toBe(2);
+    expect(getLatestResult([])).toBeUndefined();
   });
 });

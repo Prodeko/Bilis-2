@@ -16,8 +16,13 @@ import { clearExpiredSeasonRewards, getPlayerById } from "@server/db/players";
 
 export async function POST(req: Request) {
   const json = await req.json();
-  const parsedCreateGameType = createGameType.parse(json);
-  const game = await createGame(parsedCreateGameType);
+  const parsed = createGameType.safeParse(json);
+  if (!parsed.success)
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message },
+      { status: 400 },
+    );
+  const game = await createGame(parsed.data);
   await clearExpiredSeasonRewards();
   const jsonGame = formatRecentGame(game);
   const [winner, loser] = await Promise.all([

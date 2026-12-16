@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FiTrash2 } from "react-icons/fi";
+import { FiRotateCcw, FiTrash2 } from "react-icons/fi";
 
 import { TextButton } from "@ui/Buttons/TextButton";
 import { PlayerName } from "@ui/PlayerName";
@@ -9,6 +9,7 @@ import {
   SLOTS,
   type Slot,
   type Tournament,
+  getLatestResult,
   getRoundName,
   groupByRound,
 } from "@common/utils/bracket";
@@ -45,7 +46,11 @@ export const BracketView = ({
   const rounds = groupByRound(matches);
   const champion = rounds.at(-1)?.[0]?.winner;
   const [openSlot, setOpenSlot] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<"start" | "delete" | null>(null);
+  const [confirming, setConfirming] = useState<
+    "start" | "delete" | "undo" | null
+  >(null);
+  const latestResult = getLatestResult(matches);
+  const canDelete = status !== "complete" && !latestResult;
 
   const slots = (rounds[0] ?? []).flatMap((match) =>
     SLOTS.map((slot) => ({
@@ -82,34 +87,52 @@ export const BracketView = ({
     <section className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
       <div className="flex min-h-24 flex-wrap items-center justify-between gap-4 px-12 pt-6">
         <h2 className="text-3xl font-semibold">{name}</h2>
-        {status === "setup" && confirming === null && (
+        {confirming === null && (
           <div className="flex items-center gap-4">
-            <span className="text-lg tabular-nums text-neutral-200">
-              {playerIds.length}/{slots.length} pelaajaa
-            </span>
-            <TextButton
-              buttonType="button"
-              disabled={busy || playerIds.length < MIN_PLAYERS}
-              intent="primary"
-              onClick={() => setConfirming("start")}
-              text="Aloita turnaus"
-              type="button"
-            />
-            <button
-              aria-label="Poista bräketti"
-              className="rounded-md p-3 text-neutral-300 outline-none hover:bg-neutral-700 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-400"
-              onClick={() => setConfirming("delete")}
-              title="Poista bräketti"
-              type="button"
-            >
-              <FiTrash2 className="h-5 w-5" />
-            </button>
+            {status === "setup" && (
+              <>
+                <span className="text-lg tabular-nums text-neutral-200">
+                  {playerIds.length}/{slots.length} pelaajaa
+                </span>
+                <TextButton
+                  buttonType="button"
+                  disabled={busy || playerIds.length < MIN_PLAYERS}
+                  intent="primary"
+                  onClick={() => setConfirming("start")}
+                  text="Aloita turnaus"
+                  type="button"
+                />
+              </>
+            )}
+            {latestResult && status !== "setup" && (
+              <button
+                className="flex items-center gap-2 rounded-md px-3 py-2 font-medium text-neutral-200 outline-none hover:bg-neutral-700 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-60"
+                disabled={busy}
+                onClick={() => setConfirming("undo")}
+                type="button"
+              >
+                <FiRotateCcw aria-hidden="true" /> Peru viimeisin tulos
+              </button>
+            )}
+            {canDelete && (
+              <button
+                aria-label="Poista bräketti"
+                className="rounded-md p-3 text-neutral-300 outline-none hover:bg-neutral-700 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-400"
+                onClick={() => setConfirming("delete")}
+                title="Poista bräketti"
+                type="button"
+              >
+                <FiTrash2 className="h-5 w-5" />
+              </button>
+            )}
           </div>
         )}
-        {status === "setup" && confirming !== null && (
+        {confirming !== null && (
           <div className="flex items-center gap-4">
             <span className="text-lg">
               {confirming === "delete" && "Poistetaanko bräketti?"}
+              {confirming === "undo" &&
+                `Perutaanko ottelu ${latestResult?.playerOne?.firstName} – ${latestResult?.playerTwo?.firstName}? Myös sen 9-ball-peli poistetaan.`}
               {confirming === "start" &&
                 (emptyCount > 0
                   ? `Tyhjiä paikkoja on ${emptyCount}. Niiden vastustajat pääsevät suoraan jatkoon.`
@@ -118,13 +141,20 @@ export const BracketView = ({
             <TextButton
               buttonType="button"
               disabled={busy}
-              intent={confirming === "delete" ? "destructive" : "primary"}
+              intent={confirming === "start" ? "primary" : "destructive"}
               onClick={async () => {
                 if (confirming === "delete") onDelete();
-                else await sendChange(`/${id}/start`, "POST");
+                else if (confirming === "start")
+                  await sendChange(`/${id}/start`, "POST");
+                else if (latestResult)
+                  await sendChange(`/${id}/match/${latestResult.id}`, "DELETE");
                 setConfirming(null);
               }}
-              text={confirming === "delete" ? "Poista" : "Aloita"}
+              text={
+                { delete: "Poista", start: "Aloita", undo: "Peru tulos" }[
+                  confirming
+                ]
+              }
               type="button"
             />
             <button
@@ -132,7 +162,7 @@ export const BracketView = ({
               onClick={() => setConfirming(null)}
               type="button"
             >
-              Peru
+              {confirming === "undo" ? "Älä peru" : "Peru"}
             </button>
           </div>
         )}

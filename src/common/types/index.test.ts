@@ -1,0 +1,23 @@
+import { createGameType, newPlayer, playerUpdate } from ".";
+
+test("a player cannot play against themselves", () => {
+  expect(createGameType.safeParse({ winnerId: 1, loserId: 1 }).success).toBe(
+    false,
+  );
+  expect(createGameType.safeParse({ winnerId: 1, loserId: 2 }).success).toBe(
+    true,
+  );
+});
+
+test("Fargos cannot be set when creating or editing a player", () => {
+  const ratings = { elo: 999, seasonElo: 999, latestSeasonId: 1 };
+  const details = {
+    firstName: "Aino",
+    lastName: "Virtanen",
+    nickname: "",
+    emoji: "🔥",
+    motto: "",
+  };
+  expect(newPlayer.parse({ ...details, ...ratings })).toEqual(details);
+  expect(playerUpdate.parse({ ...details, ...ratings })).toEqual(details);
+});

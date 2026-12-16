@@ -276,43 +276,48 @@ const getSeasonStateFromGames = async (
 const removeLatestGame = (
   gameType: "8ball" | "9ball" = "8ball",
   expectedId?: number,
+  outerTransaction?: Transaction,
 ): Promise<GameModel> =>
-  withLock("ratings", async (transaction) => {
-    const latest = await GameModel.findOne({
-      where: { gameType },
-      order: NEWEST_FIRST,
-      transaction,
-    });
-    if (expectedId !== undefined && latest?.id !== expectedId)
-      throw new NotLatestGameError("The latest game has changed");
-    if (!latest) throw Error("No games in database");
-
-    await GameModel.destroy({ where: { id: latest.id }, transaction });
-
-    for (const [playerId, eloBefore] of [
-      [latest.winnerId, latest.winnerEloBefore],
-      [latest.loserId, latest.loserEloBefore],
-    ] as const) {
-      const { seasonId, seasonElo } = await getSeasonStateFromGames(
-        playerId,
-        gameType,
+  withLock(
+    "ratings",
+    async (transaction) => {
+      const latest = await GameModel.findOne({
+        where: { gameType },
+        order: NEWEST_FIRST,
         transaction,
-      );
-      await updatePlayerById(
-        playerId,
-        gameType === "9ball"
-          ? {
-              nineBallElo: eloBefore,
-              nineBallSeasonElo: seasonElo,
-              nineBallLatestSeasonId: seasonId,
-            }
-          : { elo: eloBefore, seasonElo, latestSeasonId: seasonId },
-        transaction,
-      );
-    }
+      });
+      if (expectedId !== undefined && latest?.id !== expectedId)
+        throw new NotLatestGameError("The latest game has changed");
+      if (!latest) throw Error("No games in database");
 
-    return latest;
-  });
+      await GameModel.destroy({ where: { id: latest.id }, transaction });
+
+      for (const [playerId, eloBefore] of [
+        [latest.winnerId, latest.winnerEloBefore],
+        [latest.loserId, latest.loserEloBefore],
+      ] as const) {
+        const { seasonId, seasonElo } = await getSeasonStateFromGames(
+          playerId,
+          gameType,
+          transaction,
+        );
+        await updatePlayerById(
+          playerId,
+          gameType === "9ball"
+            ? {
+                nineBallElo: eloBefore,
+                nineBallSeasonElo: seasonElo,
+                nineBallLatestSeasonId: seasonId,
+              }
+            : { elo: eloBefore, seasonElo, latestSeasonId: seasonId },
+          transaction,
+        );
+      }
+
+      return latest;
+    },
+    outerTransaction,
+  );
 
 export {
   removeLatestGame,
