@@ -6,6 +6,7 @@ import type {
   PlayerStats,
   RecentGame,
   TimeSeriesGame,
+  CreateGameType,
 } from "@common/types";
 import { DEFAULT_ELO, ZEROTH_GAME } from "@common/utils/constants";
 import {
@@ -19,8 +20,11 @@ import { GameModel, PlayerModel } from "@server/models";
 
 import { getLatestGames, getPlayerOrderedGames } from ".";
 
-const getPlayerStats = async (playerId: number): Promise<PlayerStats> => {
-  const games = await getPlayerOrderedGames(playerId);
+const getPlayerStats = async (
+  playerId: number,
+  gameType: CreateGameType["gameType"] = "8ball",
+): Promise<PlayerStats> => {
+  const games = await getPlayerOrderedGames(playerId, gameType);
   const currentSeason = await getCurrentSeason();
 
   const wonGames = games.filter((game) => game.winnerId === playerId).length;
@@ -29,39 +33,69 @@ const getPlayerStats = async (playerId: number): Promise<PlayerStats> => {
     games,
     (g) => g.winnerId === playerId,
   );
+  const gamesByOpponent = new Map<number, { games: number; wins: number }>();
+  for (const game of games) {
+    const opponentId =
+      game.winnerId === playerId ? game.loserId : game.winnerId;
+    const opponentStats = gamesByOpponent.get(opponentId) ?? {
+      games: 0,
+      wins: 0,
+    };
+    opponentStats.games += 1;
+    if (game.winnerId === playerId) opponentStats.wins += 1;
+    gamesByOpponent.set(opponentId, opponentStats);
+  }
+  const rivalryStats = [...gamesByOpponent.values()];
+  const mostGamesAgainstOneOpponent = Math.max(
+    0,
+    ...rivalryStats.map((opponent) => opponent.games),
+  );
+  const mostWinsAgainstOneOpponent = Math.max(
+    0,
+    ...rivalryStats.map((opponent) => opponent.wins),
+  );
 
   const wonSeasonalGames = games
     .filter((game) => game.seasonId === currentSeason?.id)
     .filter((game) => game.winnerId === playerId).length;
   const lostSeasonalGames = games
     .filter((game) => game.seasonId === currentSeason?.id)
-    .filter((game) => game.winnerId === playerId).length;
+    .filter((game) => game.loserId === playerId).length;
 
   const seasonStats = computeWinLossStats(wonSeasonalGames, lostSeasonalGames);
 
   return {
     longestWinStreak,
     ...computeWinLossStats(wonGames, lostGames),
+    uniqueOpponents: gamesByOpponent.size,
+    mostGamesAgainstOneOpponent,
+    mostWinsAgainstOneOpponent,
     seasonal: seasonStats,
   };
 };
 
-const getGameCountForPlayer = async (playerId: number): Promise<number> =>
+const getGameCountForPlayer = async (
+  playerId: number,
+  gameType: CreateGameType["gameType"] = "8ball",
+): Promise<number> =>
   GameModel.count({
     where: {
       [Op.or]: [{ winnerId: playerId }, { loserId: playerId }],
+      gameType,
     },
   });
 
 const getSeasonGameCountForPlayer = async (
   playerId: number,
   seasonId: number,
+  gameType: CreateGameType["gameType"] = "8ball",
 ): Promise<number> =>
   GameModel.count({
     where: {
       [Op.and]: [
         { [Op.or]: [{ winnerId: playerId }, { loserId: playerId }] },
         { seasonId },
+        { gameType },
       ],
     },
   });
@@ -72,6 +106,7 @@ const getPlayerDetailedGames = async (
   const games = await GameModel.findAll({
     where: {
       [Op.or]: [{ winnerId: playerId }, { loserId: playerId }],
+      gameType: "8ball",
     },
     include: [
       {
@@ -135,12 +170,14 @@ const getMutualGamesCount = async (
       where: {
         winnerId: currentPlayerId,
         loserId: opposingPlayerId,
+        gameType: "8ball",
       },
     }),
     GameModel.count({
       where: {
         winnerId: opposingPlayerId,
         loserId: currentPlayerId,
+        gameType: "8ball",
       },
     }),
   ]);
@@ -165,6 +202,22 @@ const getRecentGames = async (
   );
 };
 
+const getRecentGamesByType = async (
+  gameType: CreateGameType["gameType"],
+  n = 100,
+): Promise<RecentGame[]> => {
+  const games = await GameModel.scope("withTime").findAll({
+    where: { gameType },
+    order: [["createdAt", "DESC"]],
+    limit: n,
+    include: [
+      { model: PlayerModel, as: "winner" },
+      { model: PlayerModel, as: "loser" },
+    ],
+  });
+  return games.map((game) => formatRecentGame(game));
+};
+
 const formatRecentGame = (game: GameModel, seasonal = false): RecentGame => {
   if (!game.winner) {
     throw new Error("Error in formatting recent game: winner missing!");
@@ -184,6 +237,7 @@ const formatRecentGame = (game: GameModel, seasonal = false): RecentGame => {
       : game.loserEloBefore,
     loserEloAfter: seasonal ? game.loserSeasonEloAfter : game.loserEloAfter,
     underTable: game.underTable,
+    gameType: game.gameType ?? "8ball",
     formattedTimeString: formatIsoStringToDate(game.createdAt.toISOString()),
     winner: `${formatFullName(game.winner, true, Boolean(game.winner.nickname))}`,
     loser: `${formatFullName(game.loser, true, Boolean(game.loser.nickname))}`,
@@ -205,6 +259,7 @@ export {
   getPlayerDetailedGames,
   getMutualGamesCount,
   getRecentGames,
+  getRecentGamesByType,
   formatRecentGame,
   clearGamesDEV,
 };

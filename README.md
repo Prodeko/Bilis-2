@@ -55,11 +55,44 @@ Listaa ajetut migraatiot.
 
 Listaa ajamattomat migraatiot.
 
+### Vesiviikon badgejen myöntäminen
+
+Turnauksen sijoitukset kirjataan pelaajan ID:llä, kun tulokset on tarkistettu:
+aja ensin tietokantamigraatio komennolla `yarn dev:migrate:up`.
+
+```bash
+yarn dev:badge:award 42 vesiviikko-first
+```
+
+Käytettävät badge-ID:t ovat `vesiviikko-first`, `vesiviikko-second` ja
+`vesiviikko-third`. Saman badgen myöntäminen uudelleen samalle pelaajalle ei
+tee duplikaattia.
+
+Pelaaja voi valita profiilin muokkaussivulla yhden avaamistaan badgeista
+esittelymerkiksi. Sen kuvake ja harvinaisuustason väri näkyvät profiilin nimen
+vieressä.
+
 ### Testidatan luominen
 
 #### `yarn dev:create-test-data`
 
 Generoi testidataa databaseen. Generoi 200 pelaajaa ja 20000 peliä.
+
+### 9-ball ja turnaukset
+
+Tietokantaan lisätään 9-ballin erillinen Elo sekä Vesiviikon single-elimination-
+turnausten taulut. Aja uusin migraatio ennen sovelluksen käynnistämistä:
+
+```bash
+yarn dev:migrate:up
+```
+
+9-ballin oma pelinäkymä löytyy osoitteesta `/9-ball`. Turnausbräketti löytyy
+osoitteesta `/tournaments`; valitse 2–32 pelaajaa ja kirjaa ottelun voittaja.
+Ottelut kirjataan 9-ball-peleiksi, joten ne päivittyvät kyseisen pelimuodon
+Elohon, tuloksiin ja viimeisimpien pelien listaan. Valintajärjestys määrittää
+avauskierroksen otteluparit; tyhjät paikat ohitetaan automaattisina vapaina
+kierroksina.
 
 ## Debuggaus
 

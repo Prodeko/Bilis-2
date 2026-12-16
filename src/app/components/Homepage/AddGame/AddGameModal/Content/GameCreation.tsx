@@ -13,9 +13,10 @@ import { removeFromQueue, useQueueState } from "@state/Queue";
 interface Props {
   setGames: Dispatch<SetStateAction<RecentGame[]>>;
   onClose: () => void;
+  gameType: "8ball" | "9ball";
 }
 
-export const GameCreation = ({ setGames, onClose }: Props) => {
+export const GameCreation = ({ setGames, onClose, gameType }: Props) => {
   const { seasonal } = useSeasonalMode();
   const [{ game, refs }, dispatchModal] = useModalState();
   const [_, dispatchQueue] = useQueueState();
@@ -32,18 +33,30 @@ export const GameCreation = ({ setGames, onClose }: Props) => {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(game),
+      body: JSON.stringify({ ...game, gameType }),
     });
     const data = (await res.json()) as unknown as AddedGameResponse;
     dispatchModal(
       addToRecentPlayers([
         {
           ...data.loser,
-          elo: seasonal ? data.loser.seasonElo ?? 400 : data.loser.elo,
+          elo: gameType === "9ball"
+            ? seasonal ? data.loser.nineBallSeasonElo ?? 400 : data.loser.nineBallElo ?? 400
+            : seasonal ? data.loser.seasonElo ?? 400 : data.loser.elo,
+          ...(gameType === "9ball" ? {
+            seasonElo: data.loser.nineBallSeasonElo,
+            latestSeasonId: data.loser.nineBallLatestSeasonId,
+          } : {}),
         },
         {
           ...data.winner,
-          elo: seasonal ? data.loser.seasonElo ?? 400 : data.loser.elo,
+          elo: gameType === "9ball"
+            ? seasonal ? data.winner.nineBallSeasonElo ?? 400 : data.winner.nineBallElo ?? 400
+            : seasonal ? data.winner.seasonElo ?? 400 : data.winner.elo,
+          ...(gameType === "9ball" ? {
+            seasonElo: data.winner.nineBallSeasonElo,
+            latestSeasonId: data.winner.nineBallLatestSeasonId,
+          } : {}),
         },
       ]),
     );

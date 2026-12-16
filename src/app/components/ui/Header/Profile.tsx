@@ -2,10 +2,12 @@ import Image from "next/image";
 import type { ComponentProps } from "react";
 import { HiCog } from "react-icons/hi";
 
+import { BadgeBall } from "@ui/BadgeBall";
 import { TextButton } from "@ui/Buttons/TextButton";
 import { MottoCard } from "@ui/MottoCard";
 
 import type { Player } from "@common/types";
+import { getBadgeDefinition } from "@common/utils/achievements";
 import { formatFullName } from "@common/utils/helperFunctions";
 import billiardPic from "@public/images/billiard–closeup.jpg";
 import { getPlayerById } from "@server/db/players";
@@ -22,6 +24,9 @@ export const ProfileHeader = async ({ playerId, ...props }: Props) => {
   )) as Player;
   const { id, emoji, motto } = player;
   const name = formatFullName(player, false, !!player.nickname);
+  const featuredBadge = player.featuredBadgeId
+    ? getBadgeDefinition(player.featuredBadgeId)
+    : undefined;
 
   return (
     <header {...props} className="relative h-72">
@@ -48,6 +53,20 @@ export const ProfileHeader = async ({ playerId, ...props }: Props) => {
           <span className="max-w-full truncate text-center text-4xl font-semibold text-white">
             {name}
           </span>
+          {featuredBadge && (
+            <span
+              aria-label={`Featured badge: ${featuredBadge.name}`}
+              className="inline-flex items-center gap-3 rounded-full bg-neutral-950 py-1 pl-1 pr-5 font-bold text-white"
+              title={featuredBadge.description}
+            >
+              <BadgeBall
+                icon={featuredBadge.icon}
+                rarity={featuredBadge.rarity}
+                size="sm"
+              />
+              {featuredBadge.name}
+            </span>
+          )}
           <TextButton
             intent={"primary"}
             buttonType="a"

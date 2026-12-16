@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type MouseEvent, useState } from "react";
 import { HiUserAdd } from "react-icons/hi";
 
+import { BadgeBall } from "@ui/BadgeBall";
 import { TextButton } from "@ui/Buttons/TextButton";
 
 import {
@@ -12,13 +13,15 @@ import {
   type Player,
   player as playerParser,
 } from "@common/types";
+import type { PlayerBadge } from "@common/utils/achievements";
 import { Field } from "@components/Player/PlayerForm/Field";
 
 type Props = {
   player?: Player;
+  availableBadges?: PlayerBadge[];
 };
 
-export const PlayerForm = ({ player }: Props) => {
+export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
   const isUpdate = player !== undefined;
 
   const [playerData, setPlayerData] = useState<NewPlayer>({
@@ -31,6 +34,9 @@ export const PlayerForm = ({ player }: Props) => {
 
   const [emojiSelectorOpen, setEmojiSelectorOpen] = useState<boolean>(false);
   const [isButtonPressed, setButtonPressed] = useState(false);
+  const [featuredBadgeId, setFeaturedBadgeId] = useState<string | null>(
+    player?.featuredBadgeId ?? null,
+  );
 
   const router = useRouter();
 
@@ -44,7 +50,7 @@ export const PlayerForm = ({ player }: Props) => {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(oldPlayer),
+      body: JSON.stringify({ ...oldPlayer, featuredBadgeId }),
     });
     const data = await res.json();
     const updatedPlayer = playerParser.parse(data);
@@ -84,9 +90,6 @@ export const PlayerForm = ({ player }: Props) => {
 
   return (
     <div className="flex w-[80%] flex-col gap-8 px-8">
-      <h1 className="text-5xl font-bold">
-        {isUpdate ? "Update Profile" : "New Profile"}
-      </h1>
       <form className="flex flex-col items-start gap-8">
         <div className="flex w-full items-center gap-8">
           <div className="flex grow flex-col gap-4">
@@ -137,6 +140,47 @@ export const PlayerForm = ({ player }: Props) => {
             </div>
           )}
         </div>
+        {isUpdate && (
+          <fieldset className="w-full">
+            <legend className="text-lg font-medium">Featured badge</legend>
+            {availableBadges.length === 0 && (
+              <p className="text-neutral-300">
+                Play games to unlock badges you can show on your profile.
+              </p>
+            )}
+            {availableBadges.length > 0 && (
+              <div className="mt-3 flex max-h-56 flex-wrap gap-3 overflow-y-auto p-1">
+                {[null, ...availableBadges].map((badge) => (
+                  <label
+                    className="flex cursor-pointer items-center gap-3 rounded-full bg-neutral-800 py-1 pl-1 pr-5 font-medium text-neutral-100 ring-1 ring-neutral-600 hover:bg-neutral-700 has-[:checked]:bg-primary-600 has-[:checked]:ring-2 has-[:checked]:ring-sky-400 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sky-400"
+                    key={badge?.id ?? "none"}
+                  >
+                    <input
+                      checked={featuredBadgeId === (badge?.id ?? null)}
+                      className="sr-only"
+                      name="featured-badge"
+                      onChange={() => setFeaturedBadgeId(badge?.id ?? null)}
+                      type="radio"
+                    />
+                    {badge ? (
+                      <BadgeBall
+                        icon={badge.icon}
+                        rarity={badge.rarity}
+                        size="sm"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="h-9 w-9 rounded-full border-2 border-dashed border-neutral-500"
+                      />
+                    )}
+                    {badge?.name ?? "No badge"}
+                  </label>
+                ))}
+              </div>
+            )}
+          </fieldset>
+        )}
         <TextButton
           buttonType="button"
           disabled={!isValid || isButtonPressed}

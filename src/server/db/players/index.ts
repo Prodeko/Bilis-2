@@ -52,17 +52,38 @@ const clearPlayersDEV = () =>
 const getPlayers = async (
   amount?: number,
   seasonal?: boolean,
+  gameType: "8ball" | "9ball" = "8ball",
 ): Promise<PlayerModel[]> => {
   const season = seasonal ? await getCurrentSeason() : null;
+  const ratingColumn = gameType === "9ball"
+    ? seasonal ? "nineBallSeasonElo" : "nineBallElo"
+    : seasonal ? "seasonElo" : "elo";
   return PlayerModel.findAll({
     limit: amount,
-    order: [[seasonal ? "seasonElo" : "elo", "DESC"]],
+    order: [[ratingColumn, "DESC"]],
     where: seasonal
-      ? {
-          latestSeasonId: season?.id,
-        }
+      ? gameType === "9ball"
+        ? { nineBallLatestSeasonId: season?.id }
+        : { latestSeasonId: season?.id }
       : undefined,
   });
+};
+
+const isPlayerInSeasonTopTen = async (playerId: number): Promise<boolean> => {
+  const season = await getCurrentSeason();
+  if (!season) return false;
+
+  const topPlayers = await PlayerModel.findAll({
+    attributes: ["id"],
+    where: { latestSeasonId: season.id },
+    order: [
+      ["seasonElo", "DESC"],
+      ["id", "ASC"],
+    ],
+    limit: 10,
+  });
+
+  return topPlayers.some((player) => player.id === playerId);
 };
 
 const getLatestPlayers = async (
@@ -76,6 +97,7 @@ const getLatestPlayers = async (
         winner_id as player_id, 
         MAX(created_at) as last_game_time
       FROM games 
+      WHERE game_type = '8ball'
       GROUP BY winner_id
 
       UNION ALL
@@ -84,6 +106,7 @@ const getLatestPlayers = async (
         loser_id as player_id, 
         MAX(created_at) as last_game_time
       FROM games 
+      WHERE game_type = '8ball'
       GROUP BY loser_id
     ),
 
@@ -172,6 +195,7 @@ export {
   getPlayerById,
   getPlayers,
   getRandomPlayer,
+  isPlayerInSeasonTopTen,
   searchPlayers,
   updatePlayerById,
 };

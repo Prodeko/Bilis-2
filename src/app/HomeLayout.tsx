@@ -21,12 +21,14 @@ interface Props extends DivProps {
   leaderboard: Player[];
   recentPlayers: Player[];
   recentGames: RecentGame[];
+  gameType?: "8ball" | "9ball";
 }
 
 const HomeLayout = ({
   leaderboard,
   recentPlayers,
   recentGames,
+  gameType = "8ball",
   ...props
 }: Props) => {
   const [parent] = useAutoAnimate<HTMLDivElement>({ duration: 250 });
@@ -79,6 +81,7 @@ const HomeLayout = ({
               open={gameModalOpen}
               setGames={setGames}
               recentPlayers={recentPlayers}
+              gameType={gameType}
             />
             <Games
               games={games}

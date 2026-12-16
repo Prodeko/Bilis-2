@@ -8,9 +8,10 @@ import { useModalState } from "@state/Modal";
 type Props = {
   onClose: () => void;
   setGames: Dispatch<SetStateAction<RecentGame[]>>;
+  gameType: "8ball" | "9ball";
 };
 
-export const Content = ({ onClose, setGames }: Props) => {
+export const Content = ({ onClose, setGames, gameType }: Props) => {
   const [{ game }] = useModalState();
 
   return (
@@ -23,12 +24,14 @@ export const Content = ({ onClose, setGames }: Props) => {
           playerId={game.winnerId}
           otherPlayerId={game.loserId}
           side={"winner"}
+          gameType={gameType}
         />
-        <GameCreation setGames={setGames} onClose={onClose} />
+        <GameCreation setGames={setGames} onClose={onClose} gameType={gameType} />
         <PlayerSelection
           playerId={game.loserId}
           otherPlayerId={game.winnerId}
           side={"loser"}
+          gameType={gameType}
         />
       </div>
     </div>

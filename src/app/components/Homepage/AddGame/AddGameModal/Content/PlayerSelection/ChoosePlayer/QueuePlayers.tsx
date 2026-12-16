@@ -18,6 +18,7 @@ type ListProps = {
   onChoose: () => void;
   side: Side;
   players: Player[];
+  gameType: "8ball" | "9ball";
 };
 
 const rowStyles = cva(
@@ -32,7 +33,7 @@ const rowStyles = cva(
   },
 );
 
-export const QueuePlayers = ({ onChoose, side, players }: ListProps) => {
+export const QueuePlayers = ({ onChoose, side, players, gameType }: ListProps) => {
   const [parent] = useAutoAnimate<HTMLDivElement>({
     duration: 200,
   });
@@ -70,7 +71,9 @@ export const QueuePlayers = ({ onChoose, side, players }: ListProps) => {
             <span>
               {p.emoji} {p.firstName} {p.lastName}
             </span>
-            <span>{round(seasonal ? p.seasonElo ?? DEFAULT_ELO : p.elo)}</span>
+            <span>{round(gameType === "9ball"
+              ? seasonal ? p.nineBallSeasonElo ?? DEFAULT_ELO : p.nineBallElo ?? DEFAULT_ELO
+              : seasonal ? p.seasonElo ?? DEFAULT_ELO : p.elo)}</span>
           </button>
         ))
       ) : (

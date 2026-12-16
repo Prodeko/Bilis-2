@@ -12,9 +12,10 @@ type HeaderProps = ComponentProps<"header">;
 
 type Props = HeaderProps & {
   seasonal: boolean;
+  title?: string;
 };
 
-export const MainHeader = async ({ seasonal, ...props }: Props) => {
+export const MainHeader = async ({ seasonal, title = "Biliskilke", ...props }: Props) => {
   const randomPlayer = await getRandomPlayer().then((player) =>
     player?.toJSON(),
   );
@@ -31,7 +32,7 @@ export const MainHeader = async ({ seasonal, ...props }: Props) => {
       <div className="relative col-span-full grid h-72 w-full grid-cols-3 items-center justify-between gap-6 bg-gradient-to-tr from-neutral-900 to-neutral-800 px-12  opacity-80">
         <HeaderTitle
           currentSeason={currentSeason}
-          title="Biliskilke"
+          title={title}
           style={{ gridColumn: 1 / 2 }}
         />
         <RandomPlayer randomPlayer={randomPlayer} />

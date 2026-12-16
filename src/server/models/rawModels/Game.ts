@@ -15,6 +15,8 @@ class Game extends Model {
 
   declare underTable: boolean;
 
+  declare gameType: "8ball" | "9ball";
+
   declare winnerSeasonEloBefore: number;
 
   declare loserSeasonEloBefore: number;
@@ -80,6 +82,11 @@ Game.init(
     underTable: {
       type: DataTypes.BOOLEAN,
       defaultValue: false,
+    },
+    gameType: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "8ball",
     },
   },
   {

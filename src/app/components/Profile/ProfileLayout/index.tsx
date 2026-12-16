@@ -6,7 +6,7 @@ interface Props {
 
 const ProfileLayout = ({ children }: Props) => {
   return (
-    <div className="grid h-full grid-rows-[auto_auto_minmax(0,_1fr)]">
+    <div className="grid h-screen grid-cols-[minmax(0,_1fr)] grid-rows-[auto_auto_36rem] overflow-y-auto">
       {children}
     </div>
   );
