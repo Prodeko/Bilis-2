@@ -9,6 +9,7 @@ class TournamentMatch extends Model {
   declare playerOneId: number | null;
   declare playerTwoId: number | null;
   declare winnerId: number | null;
+  declare updatedAt: Date;
 }
 
 TournamentMatch.init({

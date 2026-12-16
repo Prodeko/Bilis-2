@@ -22,6 +22,7 @@ export interface TournamentMatch extends BracketMatch {
   playerOne: Player | null;
   playerTwo: Player | null;
   winner: Player | null;
+  updatedAt: string;
 }
 
 export interface Tournament {
@@ -93,6 +94,22 @@ export const isReadyToPlay = (match: BracketMatch) =>
   match.playerOneId !== null &&
   match.playerTwoId !== null &&
   match.winnerId === null;
+
+/**
+ * The match whose winner was recorded last, walkovers excluded. A match row
+ * doesn't change after its winner is recorded, so updatedAt is that moment.
+ */
+export const getLatestResult = <
+  T extends BracketMatch & { updatedAt: string | Date },
+>(
+  matches: T[],
+): T | undefined =>
+  matches
+    .filter(
+      ({ playerOneId, playerTwoId, winnerId }) =>
+        playerOneId !== null && playerTwoId !== null && winnerId !== null,
+    )
+    .sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))[0];
 
 export const getRoundName = (round: number, roundCount: number) => {
   const names = ["Finaali", "Välierät", "Puolivälierät"];

@@ -35,6 +35,9 @@ const newPlayer = player.omit({
   nineBallElo: true,
   nineBallSeasonElo: true,
   nineBallLatestSeasonId: true,
+  // Kauden Fargo muuttuu vain peleistä
+  seasonElo: true,
+  latestSeasonId: true,
   featuredBadgeId: true,
   nicknameStyleId: true,
   animatedEmojiId: true,
@@ -122,12 +125,16 @@ type GameWithPlayers = z.infer<typeof gameWithPlayers>;
 const newGame = game.omit({ id: true });
 type NewGame = z.infer<typeof newGame>;
 
-const createGameType = z.object({
-  winnerId: id,
-  loserId: id,
-  underTable: z.boolean().optional(),
-  gameType: z.enum(["8ball", "9ball"]).optional(),
-});
+const createGameType = z
+  .object({
+    winnerId: id,
+    loserId: id,
+    underTable: z.boolean().optional(),
+    gameType: z.enum(["8ball", "9ball"]).optional(),
+  })
+  .refine(({ winnerId, loserId }) => winnerId !== loserId, {
+    message: "Winner and loser cannot be the same player",
+  });
 type CreateGameType = z.infer<typeof createGameType>;
 
 const timeSeriesGame = z.object({

@@ -1,4 +1,4 @@
-import type { Transaction } from "sequelize";
+import { Op, type Transaction } from "sequelize";
 
 import {
   MIN_PLAYERS,
@@ -7,13 +7,22 @@ import {
   type Tournament,
   type TournamentStatus,
   createEmptyBracket,
+  getLatestResult,
   groupByRound,
   isReadyToPlay,
   settleBracket,
 } from "@common/utils/bracket";
-import { createGame } from "@server/db/games";
+import {
+  NotLatestGameError,
+  createGame,
+  removeLatestGame,
+} from "@server/db/games";
 import { getPlayerById } from "@server/db/players";
-import { TournamentMatchModel, TournamentModel } from "@server/models";
+import {
+  GameModel,
+  TournamentMatchModel,
+  TournamentModel,
+} from "@server/models";
 import dbConf from "@server/utils/dbConf";
 
 /** The request can't be done; the message is shown to the user. */
@@ -53,7 +62,7 @@ const createTournament = async (name: string, size: number): Promise<number> =>
 // Lukitsee turnauksen, jotta kaksi yhtäaikaista muutosta ei sotke kaaviota
 const changeTournament = <T>(
   id: number,
-  requiredStatus: TournamentStatus,
+  allowedStatuses: TournamentStatus[],
   change: (
     tournament: TournamentModel,
     matches: TournamentMatchModel[],
@@ -66,9 +75,9 @@ const changeTournament = <T>(
       lock: transaction.LOCK.UPDATE,
     });
     if (!tournament) throw new TournamentError("Turnausta ei löytynyt.");
-    if (tournament.status !== requiredStatus)
+    if (!allowedStatuses.includes(tournament.status))
       throw new TournamentError(
-        requiredStatus === "setup"
+        allowedStatuses[0] === "setup"
           ? "Turnaus on jo alkanut. Päivitä sivu."
           : "Turnaus ei ole käynnissä. Päivitä sivu.",
       );
@@ -108,7 +117,7 @@ const setSlot = async (
 
   await changeTournament(
     tournamentId,
-    "setup",
+    ["setup"],
     async (_tournament, matches, transaction) => {
       const match = matches.find(({ id }) => id === matchId);
       if (!match || match.round !== 1)
@@ -130,7 +139,7 @@ const setSlot = async (
 const startTournament = (tournamentId: number): Promise<void> =>
   changeTournament(
     tournamentId,
-    "setup",
+    ["setup"],
     async (tournament, matches, transaction) => {
       const playerCount = matches
         .flatMap((match) => SLOTS.map((slot) => match[slot]))
@@ -148,7 +157,7 @@ const recordWinner = (
 ): Promise<void> =>
   changeTournament(
     tournamentId,
-    "active",
+    ["active"],
     async (tournament, matches, transaction) => {
       const match = matches.find(({ id }) => id === matchId);
       if (!match || !isReadyToPlay(match))
@@ -174,12 +183,60 @@ const recordWinner = (
     },
   );
 
+/**
+ * Takes back the latest result of the tournament together with its 9-ball
+ * game. The match id makes sure a repeated request can't undo another result.
+ */
+const undoResult = (tournamentId: number, matchId: number): Promise<void> =>
+  changeTournament(
+    tournamentId,
+    ["active", "complete"],
+    async (tournament, matches, transaction) => {
+      const match = getLatestResult(matches);
+      if (!match || match.id !== matchId)
+        throw new TournamentError(
+          "Vain viimeisimmän tuloksen voi perua. Päivitä sivu.",
+        );
+
+      const { playerOneId, playerTwoId, winnerId } = match;
+      // Peli tallennetaan heti tuloksen jälkeen. Se puuttuu, jos se on jo
+      // poistettu 9-ball-sivulta, ja silloin perutaan pelkkä tulos.
+      const game = await GameModel.findOne({
+        where: {
+          gameType: "9ball",
+          winnerId,
+          loserId: winnerId === playerOneId ? playerTwoId : playerOneId,
+          createdAt: { [Op.gte]: match.updatedAt },
+        },
+        order: [["createdAt", "ASC"]],
+        transaction,
+      });
+
+      match.winnerId = null;
+      await saveSettledBracket(tournament, matches, transaction);
+      if (!game) return;
+      try {
+        await removeLatestGame("9ball", game.id, transaction);
+      } catch (error) {
+        if (!(error instanceof NotLatestGameError)) throw error;
+        throw new TournamentError(
+          "Tuloksen jälkeen on pelattu muita 9-ball-pelejä. Poista ne ensin 9-ball-sivulta.",
+        );
+      }
+    },
+  );
+
 const deleteTournament = (tournamentId: number): Promise<void> =>
   changeTournament(
     tournamentId,
-    "setup",
-    async (tournament, _matches, transaction) =>
-      tournament.destroy({ transaction }),
+    ["setup", "active"],
+    async (tournament, matches, transaction) => {
+      if (getLatestResult(matches))
+        throw new TournamentError(
+          "Turnauksessa on jo tuloksia. Peru ne ensin.",
+        );
+      await tournament.destroy({ transaction });
+    },
   );
 
 export {
@@ -189,4 +246,5 @@ export {
   recordWinner,
   setSlot,
   startTournament,
+  undoResult,
 };
