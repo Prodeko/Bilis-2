@@ -29,20 +29,26 @@ const player = withId.extend({
 });
 type Player = z.infer<typeof player>;
 
-const newPlayer = player.omit({
-  id: true,
-  elo: true,
-  nineBallElo: true,
-  nineBallSeasonElo: true,
-  nineBallLatestSeasonId: true,
-  // Kauden Fargo muuttuu vain peleistä
-  seasonElo: true,
-  latestSeasonId: true,
-  featuredBadgeId: true,
-  nicknameStyleId: true,
-  animatedEmojiId: true,
-  backgroundId: true,
-});
+const newPlayer = player
+  .extend({
+    // Pelkät välilyönnit eivät ole nimi
+    firstName: z.string().trim().min(1),
+    lastName: z.string().trim().min(1),
+  })
+  .omit({
+    id: true,
+    elo: true,
+    nineBallElo: true,
+    nineBallSeasonElo: true,
+    nineBallLatestSeasonId: true,
+    // Kauden Fargo muuttuu vain peleistä
+    seasonElo: true,
+    latestSeasonId: true,
+    featuredBadgeId: true,
+    nicknameStyleId: true,
+    animatedEmojiId: true,
+    backgroundId: true,
+  });
 type NewPlayer = z.infer<typeof newPlayer>;
 const playerUpdate = newPlayer.partial().extend({
   featuredBadgeId: z.string().nullable().optional(),

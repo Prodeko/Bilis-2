@@ -24,9 +24,11 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const playerData = await req.json();
-  const parsedNewPlayer = newPlayer.parse(playerData);
+  const parsed = newPlayer.safeParse(playerData);
+  if (!parsed.success)
+    return NextResponse.json({ error: "Check the details" }, { status: 400 });
   try {
-    return NextResponse.json(await createPlayer(parsedNewPlayer));
+    return NextResponse.json(await createPlayer(parsed.data));
   } catch (error) {
     if (!(error instanceof PlayerExistsError)) throw error;
     return NextResponse.json({ error: error.message }, { status: 409 });

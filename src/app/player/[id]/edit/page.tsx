@@ -3,8 +3,10 @@ import { ProfileEditor } from "@components/Player/ProfileEditor";
 import { getPlayerById } from "@server/db/players";
 import { getPlayerProgressForId } from "@server/db/players/badges";
 
-const editPlayer = async ({ params }: { params: { id: number } }) => {
-  const id = Number(params.id);
+import { parsePlayerId } from "../parsePlayerId";
+
+const editPlayer = async ({ params }: { params: { id: string } }) => {
+  const id = await parsePlayerId(params.id);
   const [playerData, playerProgress] = await Promise.all([
     getPlayerById(id),
     getPlayerProgressForId(id),

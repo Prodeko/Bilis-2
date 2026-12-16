@@ -77,7 +77,7 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
     .filter(({ unlocked }) => unlocked)
     .map(({ id }) => id);
   const featuredTrack = findTrackByBadge(badgeTracks, featuredBadgeId ?? "");
-  const isValid = Object.values(details).every((value) => value !== "");
+  const isValid = Object.values(details).every((value) => value.trim() !== "");
   const preview = { ...details, ...rewards };
 
   const setDetail = (key: keyof typeof details) => (value: unknown) =>

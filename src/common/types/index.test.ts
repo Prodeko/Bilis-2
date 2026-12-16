@@ -21,3 +21,10 @@ test("Fargos cannot be set when creating or editing a player", () => {
   expect(newPlayer.parse({ ...details, ...ratings })).toEqual(details);
   expect(playerUpdate.parse({ ...details, ...ratings })).toEqual(details);
 });
+
+test("a name needs more than spaces and is saved without extra ones", () => {
+  expect(playerUpdate.safeParse({ firstName: "  " }).success).toBe(false);
+  expect(playerUpdate.parse({ lastName: " Virtanen " })).toEqual({
+    lastName: "Virtanen",
+  });
+});
