@@ -19,3 +19,5 @@ export {
   NOF_LEADERBOARD_PLAYERS,
   ZEROTH_GAME,
 };
+
+export const ADMIN_PASSWORD_HEADER = "x-admin-password";

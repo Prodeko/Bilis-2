@@ -1,13 +1,17 @@
+import { notFound } from "next/navigation";
+
 import { CreateSeasonForm } from "@/app/season/CreateSeasonForm";
 import { EditSeason } from "@/app/season/EditSeason";
 import { getSeasons } from "@server/db/seasons";
+import { isAdminPassword } from "@server/utils/adminAuth";
 
 const SeasonsPage = async ({
   searchParams,
 }: {
   searchParams: { [key: string]: string | string[] | undefined };
 }) => {
-  if (searchParams?.password !== process.env.ADMIN_PASSWORD) return null;
+  const { password } = searchParams;
+  if (typeof password !== "string" || !isAdminPassword(password)) notFound();
   const seasons = await getSeasons();
 
   return (
@@ -23,11 +27,11 @@ const SeasonsPage = async ({
             {season.start.toLocaleDateString("fi-FI")}
             {" - "}
             {season.end.toLocaleDateString("fi-FI")}
-            <EditSeason id={season.id} />
+            <EditSeason id={season.id} password={password} />
           </li>
         ))}
       </ul>
-      <CreateSeasonForm />
+      <CreateSeasonForm password={password} />
     </div>
   );
 };

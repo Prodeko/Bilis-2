@@ -4,8 +4,12 @@ import { ZodError } from "zod";
 import { newSeason } from "@common/types";
 import { clearExpiredSeasonRewards } from "@server/db/players";
 import { createSeason } from "@server/db/seasons";
+import { isAdminRequest } from "@server/utils/adminAuth";
 
 export async function POST(req: NextRequest) {
+  if (!isAdminRequest(req)) {
+    return NextResponse.json({ message: "Wrong password" }, { status: 401 });
+  }
   try {
     const seasonData = await req.json();
     const parsedNewSeason = newSeason.parse(seasonData);

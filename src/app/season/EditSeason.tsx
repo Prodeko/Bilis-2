@@ -7,7 +7,13 @@ import { IconButton } from "@ui/Buttons/IconButton";
 
 import { CreateSeasonForm } from "@/app/season/CreateSeasonForm";
 
-export const EditSeason = ({ id }: { id: number }) => {
+export const EditSeason = ({
+  id,
+  password,
+}: {
+  id: number;
+  password: string;
+}) => {
   const [formOpen, setFormOpen] = useState(false);
 
   if (!formOpen)
@@ -26,7 +32,7 @@ export const EditSeason = ({ id }: { id: number }) => {
         intent="destructive"
         onClick={() => setFormOpen((prev) => !prev)}
       />
-      {formOpen && <CreateSeasonForm id={id} />}
+      {formOpen && <CreateSeasonForm id={id} password={password} />}
     </div>
   );
 };
