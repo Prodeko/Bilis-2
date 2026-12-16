@@ -13,6 +13,14 @@ const noStats: AchievementStats = {
   nineBallWins: 0,
   mostGamesInDay: 0,
   longestWeekStreak: 0,
+  firstOfDay: 0,
+  firstOfWeek: 0,
+  firstOfMonth: 0,
+  firstOfYear: 0,
+  lastOfDay: 0,
+  lastOfWeek: 0,
+  lastOfMonth: 0,
+  lastOfYear: 0,
   tournamentWins: 0,
 };
 
@@ -74,7 +82,7 @@ describe("badge tracks", () => {
       seasonRank: null,
       awardedBadgeIds: [],
     });
-    expect(badgeTracks).toHaveLength(14);
+    expect(badgeTracks).toHaveLength(16);
     expect(badges.some(({ unlocked }) => unlocked)).toBe(false);
     for (const { id, tiers } of badgeTracks) {
       // Kauden sijoituksissa pienempi on vaikeampi
@@ -84,6 +92,25 @@ describe("badge tracks", () => {
       expect(targets).toEqual([...targets].sort((a, b) => a - b));
       expect(tiers.length).toBeLessThanOrEqual(8);
     }
+  });
+
+  test("the first game of a month does not unlock the first of a week", () => {
+    const track = getTrack("guild-room-first", {
+      firstOfDay: 2,
+      firstOfMonth: 1,
+    });
+    expect(track?.tiers.map(({ unlocked }) => unlocked)).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+    expect(track).toMatchObject({
+      current: { id: "first-game-of-month" },
+      nextText: "Seuraava: vuoden eka",
+      progressToNext: 0,
+      ball: 3,
+    });
   });
 
   test.each([

@@ -1,50 +1,67 @@
 "use client";
 
 import { useState } from "react";
+import { FiChevronDown } from "react-icons/fi";
 
 import type { PlayerBadgeTrack } from "@common/utils/achievements";
 
 import { BadgeTrackItem } from "./BadgeTrackItem";
 import { BadgeTrackRow } from "./BadgeTrackRow";
 
-// Oletuksena yksi pallo sarjaa kohti, napista näkyviin kaikki tasot
+const BEST_TRACK_COUNT = 7;
+
+// Pisimmällä olevat sarjat ensin, tasatilanteessa lähempänä seuraavaa tasoa oleva
+const getBestTracks = (tracks: PlayerBadgeTrack[]) =>
+  [...tracks]
+    .sort((a, b) => b.ball - a.ball || b.progressToNext - a.progressToNext)
+    .slice(0, BEST_TRACK_COUNT);
+
+// Suljettuna yksi rivi parhaita, avattuna kaikkien sarjojen kaikki tasot
 export const BadgeTracks = ({ tracks }: { tracks: PlayerBadgeTrack[] }) => {
-  const [showAll, setShowAll] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const tiers = tracks.flatMap((track) => track.tiers);
   const unlockedCount = tiers.filter(({ unlocked }) => unlocked).length;
 
   return (
-    <div className="p-4 md:p-8">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xl font-bold text-neutral-100 md:text-3xl">
-        <h2>Achievements</h2>
+    <div>
+      <h2 className="text-xl font-bold text-neutral-100 md:text-3xl">
         <button
-          aria-expanded={showAll}
-          className="rounded-lg px-3 py-1.5 text-base font-medium text-sky-300 ring-1 ring-neutral-600 transition-colors hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-          onClick={() => setShowAll(!showAll)}
+          aria-controls="achievement-tracks"
+          aria-expanded={expanded}
+          className="group/expand flex w-full items-center gap-4 rounded-2xl p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400 md:px-8 md:pb-4 md:pt-8"
+          onClick={() => setExpanded(!expanded)}
           type="button"
         >
-          {showAll ? "Show less" : "Show all"}
+          Achievements
+          <span
+            aria-label={`${unlockedCount} of ${tiers.length} unlocked`}
+            className="ml-auto tabular-nums"
+          >
+            {unlockedCount} / {tiers.length}
+          </span>
+          <FiChevronDown
+            aria-hidden="true"
+            className={`h-8 w-8 shrink-0 text-neutral-400 transition-transform duration-200 group-hover/expand:text-white motion-reduce:transition-none ${
+              expanded ? "rotate-180" : ""
+            }`}
+          />
         </button>
-        <p
-          aria-label={`${unlockedCount} of ${tiers.length} unlocked`}
-          className="tabular-nums md:ml-auto"
-        >
-          {unlockedCount} / {tiers.length}
-        </p>
+      </h2>
+      <div className="px-4 pb-4 md:px-8 md:pb-8" id="achievement-tracks">
+        {expanded ? (
+          <ul>
+            {tracks.map((track) => (
+              <BadgeTrackRow key={track.id} track={track} />
+            ))}
+          </ul>
+        ) : (
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-2 gap-y-8 lg:grid-cols-7">
+            {getBestTracks(tracks).map((track) => (
+              <BadgeTrackItem key={track.id} track={track} />
+            ))}
+          </ul>
+        )}
       </div>
-      {showAll ? (
-        <ul className="mt-6">
-          {tracks.map((track) => (
-            <BadgeTrackRow key={track.id} track={track} />
-          ))}
-        </ul>
-      ) : (
-        <ul className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-2 gap-y-8 md:grid-cols-5">
-          {tracks.map((track) => (
-            <BadgeTrackItem key={track.id} track={track} />
-          ))}
-        </ul>
-      )}
     </div>
   );
 };

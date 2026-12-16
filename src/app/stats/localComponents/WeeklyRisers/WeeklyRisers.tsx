@@ -18,7 +18,8 @@ export const WeeklyRisers = async () => {
           {risers.map(({ player, change }, index) => (
             <li key={player.id}>
               <Link
-                className="-mx-3 flex items-center justify-between gap-6 rounded-xl px-3 py-1.5 text-xl outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-sky-400"
+                data-animate="hover"
+                className="group/name -mx-3 flex items-center justify-between gap-6 rounded-xl px-3 py-1.5 text-xl outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-sky-400"
                 href={`/player/${player.id}`}
               >
                 <span className="truncate">

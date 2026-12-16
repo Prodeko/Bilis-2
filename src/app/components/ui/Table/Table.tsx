@@ -89,12 +89,16 @@ export const Table = ({
             onClick={rowOnClick?.(row.original.id)}
             onKeyUp={rowOnClick?.(row.original.id)}
             key={row.id}
-            className={rowStyles({ hoverable: !disableRowHoverEffects })}
+            // Rivin osoittaminen käynnistää pelaajan animaatiot. Jos rivillä on
+            // monta pelaajaa, kukin solu käynnistää vain omansa.
+            className={`${rowStyles({ hoverable: !disableRowHoverEffects })} ${disableRowHoverEffects ? "" : "group/name"}`}
+            data-animate={disableRowHoverEffects ? undefined : "hover"}
           >
             {row.getVisibleCells().map((cell, idx) => (
               <td
                 key={cell.id}
-                className="flex min-h-full w-full items-center truncate text-start"
+                className={`flex min-h-full w-full items-center truncate text-start ${disableRowHoverEffects ? "group/name" : ""}`}
+                data-animate={disableRowHoverEffects ? "hover" : undefined}
                 style={defineColumnSpan(columnStartIndices, idx)}
               >
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 
 import { newSeason } from "@common/types";
 import { clearExpiredSeasonRewards } from "@server/db/players";
-import { createSeason } from "@server/db/seasons";
+import { SeasonOverlapError, createSeason } from "@server/db/seasons";
 import { isAdminRequest } from "@server/utils/adminAuth";
 
 export async function POST(req: NextRequest) {
@@ -24,6 +24,10 @@ export async function POST(req: NextRequest) {
           status: 400,
         },
       );
+    }
+
+    if (error instanceof SeasonOverlapError) {
+      return NextResponse.json({ message: error.message }, { status: 409 });
     }
 
     return NextResponse.json(

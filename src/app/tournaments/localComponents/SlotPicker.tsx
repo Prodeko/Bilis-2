@@ -68,7 +68,8 @@ export const SlotPicker = ({ excludedIds, busy, onPick, onClose }: Props) => {
         >
           {results.map((player, index) => (
             <button
-              className={`flex h-10 w-full items-center rounded-lg px-3 text-left outline-none hover:bg-neutral-700 focus-visible:bg-neutral-700 ${
+              data-animate="hover"
+              className={`group/name flex h-10 w-full items-center rounded-lg px-3 text-left outline-none hover:bg-neutral-700 focus-visible:bg-neutral-700 ${
                 isCurrent && index === selectedIdx ? "bg-neutral-700" : ""
               }`}
               disabled={busy}

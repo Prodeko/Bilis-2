@@ -3,7 +3,7 @@ import type { Transaction } from "sequelize";
 import dbConf from "@server/utils/dbConf";
 
 // Vapaasti valitut tunnisteet Postgresin lukoille
-const LOCK_KEYS = { ratings: 1501, newPlayer: 1502 };
+const LOCK_KEYS = { ratings: 1501, newPlayer: 1502, seasons: 1503 };
 
 /**
  * Runs the change in a transaction, one at a time. Without this two requests

@@ -41,14 +41,12 @@ const newPlayer = player.omit({
   backgroundId: true,
 });
 type NewPlayer = z.infer<typeof newPlayer>;
-const playerUpdate = newPlayer
-  .partial()
-  .extend({
-    featuredBadgeId: z.string().nullable().optional(),
-    nicknameStyleId: z.string().nullable().optional(),
-    animatedEmojiId: z.string().nullable().optional(),
-    backgroundId: z.string().nullable().optional(),
-  });
+const playerUpdate = newPlayer.partial().extend({
+  featuredBadgeId: z.string().nullable().optional(),
+  nicknameStyleId: z.string().nullable().optional(),
+  animatedEmojiId: z.string().nullable().optional(),
+  backgroundId: z.string().nullable().optional(),
+});
 type PlayerUpdate = z.infer<typeof playerUpdate>;
 
 const winLossStats = z.object({
@@ -155,7 +153,11 @@ const season = baseSeason.refine((season) => {
 }, "End date must be grater than start date!");
 type Season = z.infer<typeof season>;
 
-const newSeason = baseSeason.omit({ id: true });
+const newSeason = baseSeason
+  .omit({ id: true })
+  .refine(({ start, end }) => start <= end, {
+    message: "End date must not be before the start date",
+  });
 type NewSeason = z.infer<typeof newSeason>;
 
 // Profile types

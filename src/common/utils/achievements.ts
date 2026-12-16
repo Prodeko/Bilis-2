@@ -4,7 +4,19 @@ import { DEFAULT_ELO } from "@common/utils/constants";
 // Näin paljon parempi vastustaja on Fargoltaan "jättiläinen"
 export const GIANT_FARGO_GAP = 100;
 
-export interface ExtraAchievementStats {
+// Montako kertaa pelaaja on pelannut jakson ensimmäisen tai viimeisen pelin
+export interface PeriodStats {
+  firstOfDay: number;
+  firstOfWeek: number;
+  firstOfMonth: number;
+  firstOfYear: number;
+  lastOfDay: number;
+  lastOfWeek: number;
+  lastOfMonth: number;
+  lastOfYear: number;
+}
+
+export interface ExtraAchievementStats extends PeriodStats {
   underTableWins: number;
   giantWins: number;
   peakFargo: number;
@@ -68,6 +80,9 @@ interface BadgeDefinition {
   name: string;
   description: string;
   target: number;
+  // Tason oma luku, jos se ei ole sama kuin sarjan. Silloin tason voi saada,
+  // vaikka edellinen puuttuu: kuukauden eka peli ei aina ole viikon eka.
+  metric?: BadgeMetric;
   // Sijoitus, jota ei voi laskea peleistä vaan joka myönnetään käsin
   manualOnly?: boolean;
 }
@@ -575,6 +590,79 @@ const BADGE_TRACKS: BadgeTrackDefinition[] = [
     ],
   },
   {
+    id: "guild-room-first",
+    name: "Kiltiksen eka",
+    metric: "firstOfDay",
+    describeNext: (_, next) => `Seuraava: ${next.name.toLowerCase()}`,
+    tiers: [
+      {
+        id: "first-game-of-day",
+        name: "Päivän eka",
+        description: "Pelaa päivän ensimmäinen peli.",
+        metric: "firstOfDay",
+        target: 1,
+      },
+      {
+        id: "first-game-of-week",
+        name: "Viikon eka",
+        description: "Pelaa viikon ensimmäinen peli.",
+        metric: "firstOfWeek",
+        target: 1,
+      },
+      {
+        id: "first-game-of-month",
+        name: "Kuukauden eka",
+        description: "Pelaa kuukauden ensimmäinen peli.",
+        metric: "firstOfMonth",
+        target: 1,
+      },
+      {
+        id: "first-game-of-year",
+        name: "Vuoden eka",
+        description: "Pelaa vuoden ensimmäinen peli.",
+        metric: "firstOfYear",
+        target: 1,
+      },
+    ],
+  },
+  {
+    id: "guild-room-last",
+    name: "Kiltiksen vika",
+    metric: "lastOfDay",
+    describeNext: (_, next) => `Seuraava: ${next.name.toLowerCase()}`,
+    tiers: [
+      {
+        id: "last-game-of-day",
+        name: "Päivän vika",
+        description: "Pelaa päivän viimeinen peli. Ratkeaa, kun jakso on ohi.",
+        metric: "lastOfDay",
+        target: 1,
+      },
+      {
+        id: "last-game-of-week",
+        name: "Viikon vika",
+        description: "Pelaa viikon viimeinen peli. Ratkeaa, kun jakso on ohi.",
+        metric: "lastOfWeek",
+        target: 1,
+      },
+      {
+        id: "last-game-of-month",
+        name: "Kuukauden vika",
+        description:
+          "Pelaa kuukauden viimeinen peli. Ratkeaa, kun jakso on ohi.",
+        metric: "lastOfMonth",
+        target: 1,
+      },
+      {
+        id: "last-game-of-year",
+        name: "Vuoden vika",
+        description: "Pelaa vuoden viimeinen peli. Ratkeaa, kun jakso on ohi.",
+        metric: "lastOfYear",
+        target: 1,
+      },
+    ],
+  },
+  {
     id: "season",
     name: "Kausi",
     metric: "seasonRank",
@@ -755,6 +843,14 @@ const getPlayerProgress = (
     nineBallWins: stats.nineBallWins,
     mostGamesInDay: stats.mostGamesInDay,
     longestWeekStreak: stats.longestWeekStreak,
+    firstOfDay: stats.firstOfDay,
+    firstOfWeek: stats.firstOfWeek,
+    firstOfMonth: stats.firstOfMonth,
+    firstOfYear: stats.firstOfYear,
+    lastOfDay: stats.lastOfDay,
+    lastOfWeek: stats.lastOfWeek,
+    lastOfMonth: stats.lastOfMonth,
+    lastOfYear: stats.lastOfYear,
     // Käsin myönnetty ykkössija voi olla sama turnaus, joten sitä ei lasketa päälle
     tournamentWins: Math.max(
       stats.tournamentWins,
@@ -773,15 +869,19 @@ const getPlayerProgress = (
       lowerIsBetter = false,
     }): PlayerBadgeTrack => {
       const value = metrics[metric];
-      const isReached = (target: number) =>
-        lowerIsBetter ? value <= target : value >= target;
+      const isReached = (tier: BadgeDefinition) => {
+        const tierValue = metrics[tier.metric ?? metric];
+        return lowerIsBetter
+          ? tierValue <= tier.target
+          : tierValue >= tier.target;
+      };
       const badges = tiers.map((tier) => ({
         ...tier,
         unlocked:
           options.awardedBadgeIds.includes(tier.id) ||
-          (!tier.manualOnly && isReached(tier.target)),
+          (!tier.manualOnly && isReached(tier)),
         remaining:
-          tier.manualOnly || metric === "seasonRank"
+          tier.manualOnly || tier.metric || metric === "seasonRank"
             ? tier.description
             : describeNext(value, tier),
       }));

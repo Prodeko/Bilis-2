@@ -55,7 +55,8 @@ const SearchField = ({ close }: { close: () => void }) => {
           {results.map((player, index) => (
             <li key={player.id}>
               <Link
-                className={`flex items-center justify-between gap-4 rounded-xl px-3 py-2 text-lg outline-none hover:bg-neutral-700 focus-visible:bg-neutral-700 ${
+                data-animate="hover"
+                className={`group/name flex items-center justify-between gap-4 rounded-xl px-3 py-2 text-lg outline-none hover:bg-neutral-700 focus-visible:bg-neutral-700 ${
                   isCurrent && index === selectedIdx ? "bg-neutral-700" : ""
                 }`}
                 href={`/player/${player.id}`}
