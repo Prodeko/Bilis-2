@@ -1,4 +1,29 @@
 import type { PlayerStats } from "@common/types";
+import { DEFAULT_ELO } from "@common/utils/constants";
+
+// Näin paljon parempi vastustaja on Fargoltaan "jättiläinen"
+export const GIANT_FARGO_GAP = 100;
+
+export interface ExtraAchievementStats {
+  underTableWins: number;
+  giantWins: number;
+  peakFargo: number;
+  nineBallWins: number;
+  mostGamesInDay: number;
+  longestWeekStreak: number;
+  tournamentWins: number;
+}
+
+export type AchievementStats = ExtraAchievementStats &
+  Pick<
+    PlayerStats,
+    | "totalGames"
+    | "wonGames"
+    | "longestWinStreak"
+    | "uniqueOpponents"
+    | "mostGamesAgainstOneOpponent"
+    | "mostWinsAgainstOneOpponent"
+  >;
 
 // Tupsuun asti taso nousee helposti, sen jälkeen nousu jyrkkenee
 const TUPSU_LEVEL = 10;
@@ -36,6 +61,7 @@ type BadgeMetric =
   | "uniqueOpponents"
   | "rivalryGames"
   | "rivalryWins"
+  | keyof ExtraAchievementStats
   | "manual";
 
 interface BadgeDefinition {
@@ -50,6 +76,8 @@ interface BadgeTrackDefinition {
   id: string;
   name: string;
   metric: BadgeMetric;
+  // Mistä luvusta pelaaja aloittaa, oletuksena nollasta
+  startValue?: number;
   // Helpoimmasta vaikeimpaan
   tiers: BadgeDefinition[];
   // Mitä seuraavaan tasoon vielä tarvitaan
@@ -273,6 +301,285 @@ const BADGE_TRACKS: BadgeTrackDefinition[] = [
     ],
   },
   {
+    id: "under-table",
+    name: "Pöydän alle",
+    metric: "underTableWins",
+    describeNext: remaining("voitto", "voittoa"),
+    tiers: [
+      {
+        id: "first-under-table",
+        name: "Konttausvuoro",
+        description: "Voita peli niin, että vastustaja joutuu pöydän alle.",
+        target: 1,
+      },
+      {
+        id: "three-under-table",
+        name: "Pöydänaluskutsu",
+        description: "Lähetä vastustaja pöydän alle 3 kertaa.",
+        target: 3,
+      },
+      {
+        id: "ten-under-table",
+        name: "Armoton",
+        description: "Lähetä vastustaja pöydän alle 10 kertaa.",
+        target: 10,
+      },
+      {
+        id: "twenty-five-under-table",
+        name: "Lattian valtias",
+        description: "Lähetä vastustaja pöydän alle 25 kertaa.",
+        target: 25,
+      },
+      {
+        id: "fifty-under-table",
+        name: "Pöydänalusen isäntä",
+        description: "Lähetä vastustaja pöydän alle 50 kertaa.",
+        target: 50,
+      },
+    ],
+  },
+  {
+    id: "giant-slayer",
+    name: "Jättiläisen kaataja",
+    metric: "giantWins",
+    describeNext: remaining("voitto", "voittoa"),
+    tiers: [
+      {
+        id: "first-giant",
+        name: "Yllättäjä",
+        description: "Voita pelaaja, jonka Fargo on vähintään 100 korkeampi.",
+        target: 1,
+      },
+      {
+        id: "five-giants",
+        name: "Altavastaaja",
+        description:
+          "Voita 5 kertaa pelaaja, jonka Fargo on vähintään 100 korkeampi.",
+        target: 5,
+      },
+      {
+        id: "ten-giants",
+        name: "Suosikkien kauhu",
+        description:
+          "Voita 10 kertaa pelaaja, jonka Fargo on vähintään 100 korkeampi.",
+        target: 10,
+      },
+      {
+        id: "twenty-five-giants",
+        name: "Jättiläisen kaataja",
+        description:
+          "Voita 25 kertaa pelaaja, jonka Fargo on vähintään 100 korkeampi.",
+        target: 25,
+      },
+      {
+        id: "fifty-giants",
+        name: "Daavid",
+        description:
+          "Voita 50 kertaa pelaaja, jonka Fargo on vähintään 100 korkeampi.",
+        target: 50,
+      },
+    ],
+  },
+  {
+    id: "peak-fargo",
+    name: "Fargo-huippu",
+    metric: "peakFargo",
+    startValue: DEFAULT_ELO,
+    describeNext: (value, { target }) =>
+      `Vielä ${Math.ceil(target - value)} Fargoa`,
+    tiers: [
+      {
+        id: "fargo-450",
+        name: "Nousukiito",
+        description: "Nosta Fargosi 450:een.",
+        target: 450,
+      },
+      {
+        id: "fargo-500",
+        name: "Viisisataa",
+        description: "Nosta Fargosi 500:aan.",
+        target: 500,
+      },
+      {
+        id: "fargo-550",
+        name: "Kova luu",
+        description: "Nosta Fargosi 550:een.",
+        target: 550,
+      },
+      {
+        id: "fargo-600",
+        name: "Kuusisataa",
+        description: "Nosta Fargosi 600:aan.",
+        target: 600,
+      },
+      {
+        id: "fargo-650",
+        name: "Huippuluokka",
+        description: "Nosta Fargosi 650:een.",
+        target: 650,
+      },
+      {
+        id: "fargo-700",
+        name: "Stratosfääri",
+        description: "Nosta Fargosi 700:aan.",
+        target: 700,
+      },
+    ],
+  },
+  {
+    id: "nine-ball",
+    name: "9-ball",
+    metric: "nineBallWins",
+    describeNext: remaining("voitto", "voittoa"),
+    tiers: [
+      {
+        id: "first-nine-ball-win",
+        name: "Ysin makuun",
+        description: "Voita ensimmäinen 9-ball-pelisi.",
+        target: 1,
+      },
+      {
+        id: "five-nine-ball-wins",
+        name: "Ysipallon ystävä",
+        description: "Voita 5 peliä 9-ballia.",
+        target: 5,
+      },
+      {
+        id: "ten-nine-ball-wins",
+        name: "Ysikerho",
+        description: "Voita 10 peliä 9-ballia.",
+        target: 10,
+      },
+      {
+        id: "twenty-five-nine-ball-wins",
+        name: "Ysin taitaja",
+        description: "Voita 25 peliä 9-ballia.",
+        target: 25,
+      },
+      {
+        id: "fifty-nine-ball-wins",
+        name: "Ysimestari",
+        description: "Voita 50 peliä 9-ballia.",
+        target: 50,
+      },
+      {
+        id: "hundred-nine-ball-wins",
+        name: "Ysien ysi",
+        description: "Voita 100 peliä 9-ballia.",
+        target: 100,
+      },
+    ],
+  },
+  {
+    id: "marathon",
+    name: "Maraton",
+    metric: "mostGamesInDay",
+    describeNext: (value, { target }) =>
+      `Ennätys ${value} / ${target} päivässä`,
+    tiers: [
+      {
+        id: "five-games-in-day",
+        name: "Lämmittely",
+        description: "Pelaa 5 peliä saman päivän aikana.",
+        target: 5,
+      },
+      {
+        id: "ten-games-in-day",
+        name: "Luento jäi väliin",
+        description: "Pelaa 10 peliä saman päivän aikana.",
+        target: 10,
+      },
+      {
+        id: "fifteen-games-in-day",
+        name: "Koko ilta pöydässä",
+        description: "Pelaa 15 peliä saman päivän aikana.",
+        target: 15,
+      },
+      {
+        id: "twenty-games-in-day",
+        name: "Maraton",
+        description: "Pelaa 20 peliä saman päivän aikana.",
+        target: 20,
+      },
+      {
+        id: "thirty-games-in-day",
+        name: "Ultramaraton",
+        description: "Pelaa 30 peliä saman päivän aikana.",
+        target: 30,
+      },
+    ],
+  },
+  {
+    id: "week-streak",
+    name: "Vakkari",
+    metric: "longestWeekStreak",
+    describeNext: (value, { target }) => `Ennätys ${value} / ${target} viikkoa`,
+    tiers: [
+      {
+        id: "two-week-streak",
+        name: "Tuttu naama",
+        description: "Pelaa kahtena viikkona peräkkäin.",
+        target: 2,
+      },
+      {
+        id: "four-week-streak",
+        name: "Kuukausikortti",
+        description: "Pelaa neljänä viikkona peräkkäin.",
+        target: 4,
+      },
+      {
+        id: "eight-week-streak",
+        name: "Vakkari",
+        description: "Pelaa 8 viikkona peräkkäin.",
+        target: 8,
+      },
+      {
+        id: "twelve-week-streak",
+        name: "Koko periodi",
+        description: "Pelaa 12 viikkona peräkkäin.",
+        target: 12,
+      },
+      {
+        id: "twenty-six-week-streak",
+        name: "Kiltahuoneen kalusto",
+        description: "Pelaa 26 viikkona peräkkäin.",
+        target: 26,
+      },
+    ],
+  },
+  {
+    id: "tournaments",
+    name: "Turnaukset",
+    metric: "tournamentWins",
+    describeNext: remaining("voitto", "voittoa"),
+    tiers: [
+      {
+        id: "first-tournament-win",
+        name: "Turnausvoittaja",
+        description: "Voita turnaus.",
+        target: 1,
+      },
+      {
+        id: "two-tournament-wins",
+        name: "Tuplamestari",
+        description: "Voita kaksi turnausta.",
+        target: 2,
+      },
+      {
+        id: "three-tournament-wins",
+        name: "Hattutemppu",
+        description: "Voita kolme turnausta.",
+        target: 3,
+      },
+      {
+        id: "five-tournament-wins",
+        name: "Dynastia",
+        description: "Voita viisi turnausta.",
+        target: 5,
+      },
+    ],
+  },
+  {
     id: "season",
     name: "Kausi",
     metric: "seasonTopTen",
@@ -317,6 +624,8 @@ const BADGE_TRACKS: BadgeTrackDefinition[] = [
 
 export interface PlayerBadge extends BadgeDefinition {
   unlocked: boolean;
+  // Mitä tähän tasoon vielä tarvitaan, esim. "Vielä 41 voittoa"
+  remaining: string;
 }
 
 export interface PlayerBadgeTrack {
@@ -387,15 +696,7 @@ const getLevelProgress = (xp: number) => {
 };
 
 const getPlayerProgress = (
-  stats: Pick<
-    PlayerStats,
-    | "totalGames"
-    | "wonGames"
-    | "longestWinStreak"
-    | "uniqueOpponents"
-    | "mostGamesAgainstOneOpponent"
-    | "mostWinsAgainstOneOpponent"
-  >,
+  stats: AchievementStats,
   options: { seasonTopTen: boolean; awardedBadgeIds: string[] },
 ): PlayerProgress => {
   const xp = stats.totalGames * XP_PER_GAME + stats.wonGames * XP_PER_WIN;
@@ -408,11 +709,25 @@ const getPlayerProgress = (
     uniqueOpponents: stats.uniqueOpponents,
     rivalryGames: stats.mostGamesAgainstOneOpponent,
     rivalryWins: stats.mostWinsAgainstOneOpponent,
+    underTableWins: stats.underTableWins,
+    giantWins: stats.giantWins,
+    peakFargo: stats.peakFargo,
+    nineBallWins: stats.nineBallWins,
+    mostGamesInDay: stats.mostGamesInDay,
+    longestWeekStreak: stats.longestWeekStreak,
+    tournamentWins: stats.tournamentWins,
     manual: 0,
   };
 
   const badgeTracks = BADGE_TRACKS.map(
-    ({ id, name, metric, tiers, describeNext }): PlayerBadgeTrack => {
+    ({
+      id,
+      name,
+      metric,
+      tiers,
+      describeNext,
+      startValue = 0,
+    }): PlayerBadgeTrack => {
       const value = metrics[metric];
       const badges = tiers.map((tier) => ({
         ...tier,
@@ -420,12 +735,16 @@ const getPlayerProgress = (
           metric === "manual"
             ? options.awardedBadgeIds.includes(tier.id)
             : value >= tier.target,
+        remaining:
+          metric === "manual" || metric === "seasonTopTen"
+            ? tier.description
+            : describeNext(value, tier),
       }));
       const level =
         badges.map(({ unlocked }) => unlocked).lastIndexOf(true) + 1;
       const current = badges[level - 1] ?? null;
       const next = badges[level] ?? null;
-      const start = current?.target ?? 0;
+      const start = current?.target ?? startValue;
       return {
         id,
         name,
