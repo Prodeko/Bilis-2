@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
+
 import { getBadgeDefinition } from "./achievements";
-import { REWARDS, findRewardError } from "./rewards";
+import { REWARDS, REWARD_KINDS, findRewardError } from "./rewards";
 
 describe("rewards", () => {
   test("every reward points to an existing badge", () => {
@@ -17,6 +19,24 @@ describe("rewards", () => {
       findRewardError({ nicknameStyleId: "bronze" }, {}, ["first-win"]),
     ).toBeNull();
     expect(findRewardError({ nicknameStyleId: null }, {}, [])).toBeNull();
+  });
+
+  test("rewards without badges are free for everyone", () => {
+    for (const kind of REWARD_KINDS)
+      expect(findRewardError({ [kind]: "rainbow" }, {}, [])).toBeNull();
+  });
+
+  test("the file of every emoji and background exists", () => {
+    for (const reward of REWARDS) {
+      if (reward.kind === "animatedEmojiId")
+        expect(existsSync(`public${reward.src}`)).toBe(true);
+      if (reward.kind === "backgroundId")
+        expect(
+          existsSync(
+            `public/backgrounds/${reward.className.replace("bg-", "")}.webp`,
+          ),
+        ).toBe(true);
+    }
   });
 
   test("rejects a locked reward", () => {

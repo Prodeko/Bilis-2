@@ -9,6 +9,7 @@ import {
   getPlayerStats,
 } from "@server/db/games/derivatives";
 import { getPlayerById, isPlayerInSeasonTopTen } from "@server/db/players";
+import { getExtraAchievementStats } from "@server/db/players/achievementStats";
 import { getAwardedBadgeIds } from "@server/db/players/badges";
 import type { PlayerModel } from "@server/models";
 
@@ -22,12 +23,13 @@ interface Props extends DivProps {
 }
 
 const ProfileStats = async ({ playerId, ...props }: Props) => {
-  const [player, playerStats, gameData, seasonTopTen, awardedBadgeIds] =
+  const [player, playerStats, extraStats, gameData, seasonTopTen, awardedBadgeIds] =
     await Promise.all([
       getPlayerById(playerId).then((player) =>
         player?.toJSON(),
       ) as Promise<PlayerModel>,
       getPlayerStats(playerId),
+      getExtraAchievementStats(playerId),
       getPlayerDetailedGames(playerId),
       isPlayerInSeasonTopTen(playerId),
       getAwardedBadgeIds(playerId),
@@ -101,7 +103,7 @@ const ProfileStats = async ({ playerId, ...props }: Props) => {
         />
       </div>
       <Achievements
-        stats={playerStats}
+        stats={{ ...playerStats, ...extraStats }}
         seasonTopTen={seasonTopTen}
         awardedBadgeIds={awardedBadgeIds}
       />

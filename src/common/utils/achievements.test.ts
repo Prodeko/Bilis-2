@@ -1,12 +1,19 @@
-import { getPlayerProgress } from "./achievements";
+import { type AchievementStats, getPlayerProgress } from "./achievements";
 
-const noStats = {
+const noStats: AchievementStats = {
   totalGames: 0,
   wonGames: 0,
   longestWinStreak: 0,
   uniqueOpponents: 0,
   mostGamesAgainstOneOpponent: 0,
   mostWinsAgainstOneOpponent: 0,
+  underTableWins: 0,
+  giantWins: 0,
+  peakFargo: 400,
+  nineBallWins: 0,
+  mostGamesInDay: 0,
+  longestWeekStreak: 0,
+  tournamentWins: 0,
 };
 
 const getTrack = (
@@ -58,6 +65,43 @@ describe("badge tracks", () => {
       next: null,
       nextText: null,
       ball: 8,
+    });
+  });
+
+  test("there is a track for every pool ball", () => {
+    const { badges, badgeTracks } = getPlayerProgress(noStats, {
+      seasonTopTen: false,
+      awardedBadgeIds: [],
+    });
+    expect(badgeTracks).toHaveLength(15);
+    expect(badges.some(({ unlocked }) => unlocked)).toBe(false);
+    for (const { tiers } of badgeTracks) {
+      const targets = tiers.map(({ target }) => target);
+      expect(targets).toEqual([...targets].sort((a, b) => a - b));
+      expect(tiers.length).toBeLessThanOrEqual(8);
+    }
+  });
+
+  test.each([
+    ["under-table", { underTableWins: 3 }, "three-under-table"],
+    ["giant-slayer", { giantWins: 5 }, "five-giants"],
+    ["peak-fargo", { peakFargo: 500 }, "fargo-500"],
+    ["nine-ball", { nineBallWins: 1 }, "first-nine-ball-win"],
+    ["marathon", { mostGamesInDay: 10 }, "ten-games-in-day"],
+    ["week-streak", { longestWeekStreak: 4 }, "four-week-streak"],
+    ["tournaments", { tournamentWins: 2 }, "two-tournament-wins"],
+  ])("%s reads its own number", (id, stats, badgeId) => {
+    expect(getTrack(id, stats)?.current?.id).toBe(badgeId);
+  });
+
+  test("Fargo progress starts from the default Fargo", () => {
+    expect(getTrack("peak-fargo")).toMatchObject({
+      progressToNext: 0,
+      nextText: "Vielä 50 Fargoa",
+    });
+    expect(getTrack("peak-fargo", { peakFargo: 449.6 })).toMatchObject({
+      current: null,
+      nextText: "Vielä 1 Fargoa",
     });
   });
 

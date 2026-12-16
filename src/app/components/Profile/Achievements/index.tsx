@@ -2,21 +2,13 @@ import { Card } from "@ui/Card";
 import { POOL_BALL_COLORS, PoolBall } from "@ui/PoolBall";
 import { Tooltip } from "@ui/Tooltip";
 
-import type { PlayerStats } from "@common/types";
+import type { AchievementStats } from "@common/utils/achievements";
 import { getPlayerProgress } from "@common/utils/achievements";
 
 import { BadgeTrackItem } from "./BadgeTrackItem";
 
 interface Props {
-  stats: Pick<
-    PlayerStats,
-    | "totalGames"
-    | "wonGames"
-    | "longestWinStreak"
-    | "uniqueOpponents"
-    | "mostGamesAgainstOneOpponent"
-    | "mostWinsAgainstOneOpponent"
-  >;
+  stats: AchievementStats;
   seasonTopTen: boolean;
   awardedBadgeIds: string[];
 }
@@ -101,7 +93,7 @@ const Achievements = ({ stats, seasonTopTen, awardedBadgeIds }: Props) => {
               {unlockedCount} / {progress.badges.length}
             </p>
           </div>
-          <ul className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-2 gap-y-8 md:grid-cols-4 xl:grid-cols-8">
+          <ul className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-2 gap-y-8 md:grid-cols-5">
             {progress.badgeTracks.map((track) => (
               <BadgeTrackItem key={track.id} track={track} />
             ))}

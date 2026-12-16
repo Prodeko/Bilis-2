@@ -1,7 +1,5 @@
 import type { Player } from "@common/types";
-import { BackButton } from "@components/Player/BackButton";
-import { PlayerForm } from "@components/Player/PlayerForm";
-import { PlayerLayoutInner } from "@components/Player/PlayerLayout/Inner";
+import { ProfileEditor } from "@components/Player/ProfileEditor";
 import { getPlayerById } from "@server/db/players";
 import { getPlayerProgressForId } from "@server/db/players/badges";
 
@@ -14,10 +12,7 @@ const editPlayer = async ({ params }: { params: { id: number } }) => {
   const player = playerData?.toJSON() as Player;
 
   return (
-    <PlayerLayoutInner>
-      <BackButton route={`/player/${player.id}`} />
-      <PlayerForm player={player} badgeTracks={playerProgress.badgeTracks} />
-    </PlayerLayoutInner>
+    <ProfileEditor badgeTracks={playerProgress.badgeTracks} player={player} />
   );
 };
 
