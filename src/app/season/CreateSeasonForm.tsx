@@ -30,7 +30,10 @@ export const CreateSeasonForm = ({ id, password }: Props) => {
         window.location.reload();
         return res.json();
       }
-      setMessage("Error updating season");
+      const error = (await res.json().catch(() => ({}))) as {
+        message?: string;
+      };
+      setMessage(`Error updating season: ${error.message ?? "try again"}`);
     });
   };
 
