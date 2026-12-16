@@ -66,7 +66,8 @@ yarn dev:badge:award 42 vesiviikko-first
 
 Käytettävät badge-ID:t ovat `vesiviikko-first`, `vesiviikko-second` ja
 `vesiviikko-third`. Saman badgen myöntäminen uudelleen samalle pelaajalle ei
-tee duplikaattia.
+tee duplikaattia. Sovelluksessa pelatun turnauksen voittaja saa ykkössijan
+automaattisesti, mutta sijat 2 ja 3 myönnetään aina käsin.
 
 ### Bädgit
 

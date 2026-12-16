@@ -123,8 +123,29 @@ const getSeasonTopTenIds = async (): Promise<number[]> => {
   return topPlayers.map((player) => player.id);
 };
 
-const isPlayerInSeasonTopTen = async (playerId: number): Promise<boolean> =>
-  (await getSeasonTopTenIds()).includes(playerId);
+/**
+ * The player's place in the current season, 1 is the best. Null when the
+ * player has no games this season. Ties go to the smaller id, the same way
+ * as in getSeasonTopTenIds.
+ */
+const getSeasonRank = async (playerId: number): Promise<number | null> => {
+  const [season, player] = await Promise.all([
+    getCurrentSeason(),
+    getPlayerById(playerId),
+  ]);
+  if (!season || player?.latestSeasonId !== season.id) return null;
+
+  const playersAhead = await PlayerModel.count({
+    where: {
+      latestSeasonId: season.id,
+      [Op.or]: [
+        { seasonElo: { [Op.gt]: player.seasonElo } },
+        { seasonElo: player.seasonElo, id: { [Op.lt]: playerId } },
+      ],
+    },
+  });
+  return playersAhead + 1;
+};
 
 // Top 10 -palkinto on käytössä vain niin kauan kuin pelaaja on listalla.
 // Kutsutaan aina, kun kauden järjestys voi muuttua.
@@ -255,7 +276,7 @@ export {
   getPlayerById,
   getPlayers,
   getRandomPlayer,
-  isPlayerInSeasonTopTen,
+  getSeasonRank,
   searchPlayers,
   updatePlayerById,
 };
