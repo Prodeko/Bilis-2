@@ -4,7 +4,7 @@ import dbConf from "@server/utils/dbConf";
 class Tournament extends Model {
   declare id: number;
   declare name: string;
-  declare status: "active" | "complete";
+  declare status: "setup" | "active" | "complete";
 }
 
 Tournament.init({

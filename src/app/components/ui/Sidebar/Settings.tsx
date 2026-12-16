@@ -66,7 +66,7 @@ export const Settings = ({ settings, onChange }: Props) => (
             <FiPlus aria-hidden="true" className="h-6 w-6" />
           </Link>
           <p className="mt-6 border-t border-neutral-700 pt-4 text-sm text-neutral-400">
-            Version 1.4.0 - Innovaatio 💡
+            Version 1.5.0 - Royale 👑
           </p>
         </Popover.Panel>
       </>

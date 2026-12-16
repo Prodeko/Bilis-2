@@ -2,64 +2,32 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FiSearch } from "react-icons/fi";
 
+import { PlayerName } from "@ui/PlayerName";
 import { sidebarItemStyles } from "@ui/Sidebar/SidebarLink";
 
-import { type Player, player as playerParser } from "@common/types";
-import { formatFullName } from "@common/utils/helperFunctions";
 import { Popover } from "@headlessui/react";
 import useKeyPress from "@hooks/useKeyPress";
+import usePlayerQuery from "@hooks/usePlayerQuery";
 
 const MAX_RESULTS = 8;
-const DEBOUNCE_MS = 200;
 
 const SearchField = ({ close }: { close: () => void }) => {
   const router = useRouter();
   const [text, setText] = useState("");
-  const [results, setResults] = useState<{ query: string; players: Player[] }>({
-    query: "",
-    players: [],
-  });
-  const query = text.trim();
-  const isCurrent = results.query === query;
+  const { query, players, isCurrent } = usePlayerQuery(text);
+  const results = players.slice(0, MAX_RESULTS);
 
   const { handleKeyPress, selectedIdx, setSelectedIdx } = useKeyPress(
     // Enter ei saa avata edellisen haun tulosta
-    isCurrent ? results.players : [],
+    isCurrent ? results : [],
     ({ id }) => {
       router.push(`/player/${id}`);
       close();
     },
   );
-
-  useEffect(() => {
-    if (query === "") {
-      setResults({ query, players: [] });
-      return;
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `/api/player?${new URLSearchParams({ query })}`,
-          {
-            signal: controller.signal,
-          },
-        );
-        const players = playerParser.array().parse(await res.json());
-        setResults({ query, players: players.slice(0, MAX_RESULTS) });
-      } catch (error) {
-        if (!controller.signal.aborted)
-          console.error("Searching players failed", error);
-      }
-    }, DEBOUNCE_MS);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query]);
 
   return (
     <>
@@ -82,9 +50,9 @@ const SearchField = ({ close }: { close: () => void }) => {
           value={text}
         />
       </div>
-      {query !== "" && results.players.length > 0 && (
+      {query !== "" && results.length > 0 && (
         <ul className="border-t border-neutral-700 p-2">
-          {results.players.map((player, index) => (
+          {results.map((player, index) => (
             <li key={player.id}>
               <Link
                 className={`flex items-center justify-between gap-4 rounded-xl px-3 py-2 text-lg outline-none hover:bg-neutral-700 focus-visible:bg-neutral-700 ${
@@ -94,7 +62,7 @@ const SearchField = ({ close }: { close: () => void }) => {
                 onClick={close}
               >
                 <span className="truncate">
-                  {formatFullName(player, true, true)}
+                  <PlayerName player={player} />
                 </span>
                 <span className="tabular-nums text-neutral-400">
                   {Math.floor(player.elo)}
@@ -104,7 +72,7 @@ const SearchField = ({ close }: { close: () => void }) => {
           ))}
         </ul>
       )}
-      {query !== "" && isCurrent && results.players.length === 0 && (
+      {query !== "" && isCurrent && results.length === 0 && (
         <p className="border-t border-neutral-700 px-5 py-4 text-neutral-300">
           Pelaajaa ei löytynyt
         </p>

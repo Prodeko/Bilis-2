@@ -14,7 +14,7 @@ export default async function NineBallPage({ searchParams }: {
   ]);
   return (
     <div tabIndex={-1} className="grid h-screen grid-rows-[auto_minmax(0,_1fr)]">
-      <MainHeader seasonal={seasonal} title="9-ball" />
+      <MainHeader title="9-ball" />
       <HomeLayout
         leaderboard={players}
         recentPlayers={players}

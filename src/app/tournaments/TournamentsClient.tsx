@@ -1,61 +1,148 @@
 "use client";
 
 import { useState } from "react";
+import { FiPlus } from "react-icons/fi";
 
-type Player = { id: number; firstName: string; lastName: string; nickname?: string };
-type Match = {
-  id: number; round: number; matchNumber: number; playerOneId: number | null;
-  playerTwoId: number | null; winnerId: number | null;
-  playerOne?: Player; playerTwo?: Player; winner?: Player;
+import type { Tournament } from "@common/utils/bracket";
+
+import { BracketView } from "./localComponents/BracketView";
+import { CreateBracket } from "./localComponents/CreateBracket";
+
+const STATUS_TEXT: Record<Tournament["status"], string> = {
+  setup: "Täytetään",
+  active: "Käynnissä",
+  complete: "Päättynyt",
 };
-type Tournament = { id: number; name: string; status: string; matches: Match[] };
 
-const name = (player?: Player | null) => player ? `${player.firstName} ${player.lastName}` : "Vapaa kierros";
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString("fi-FI", { timeZone: "Europe/Helsinki" });
 
-export function TournamentsClient({ players, initialTournaments }: { players: Player[]; initialTournaments: Tournament[] }) {
+export type SendChange = (
+  path: string,
+  method: "POST" | "PUT" | "DELETE",
+  body?: unknown,
+) => Promise<boolean>;
+
+interface Props {
+  initialTournaments: Tournament[];
+}
+
+export const TournamentsClient = ({ initialTournaments }: Props) => {
   const [tournaments, setTournaments] = useState(initialTournaments);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [tournamentName, setTournamentName] = useState("Vesiviikon bilisturnaus");
+  // null = uuden bräketin luonti
+  const [selectedId, setSelectedId] = useState<number | null>(
+    initialTournaments[0]?.id ?? null,
+  );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const selected = tournaments.find(({ id }) => id === selectedId);
 
-  const createTournament = async () => {
-    setBusy(true); setError("");
-    const response = await fetch("/api/tournament", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: tournamentName, playerIds: selectedIds }) });
-    if (!response.ok) { const result = await response.json(); setError(result.error ?? "Turnauksen luonti epäonnistui."); setBusy(false); return; }
-    const refreshed = await fetch("/api/tournament", { cache: "no-store" }).then((res) => res.json()) as Tournament[];
-    setTournaments(refreshed); setSelectedIds([]); setBusy(false);
+  const request = async (...[path, method, body]: Parameters<SendChange>) => {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/tournament${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error);
+        return null;
+      }
+      setTournaments(data);
+      return data as Tournament[];
+    } catch {
+      setError("Yhteys palvelimeen katkesi. Yritä uudelleen.");
+      return null;
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const recordWinner = async (tournament: Tournament, match: Match, winnerId: number) => {
-    const response = await fetch(`/api/tournament/${tournament.id}/match/${match.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ winnerId }) });
-    if (!response.ok) { const result = await response.json(); setError(result.error ?? "Ottelun tallennus epäonnistui."); return; }
-    const refreshed = await fetch("/api/tournament", { cache: "no-store" }).then((res) => res.json()) as Tournament[];
-    setTournaments(refreshed);
+  const sendChange: SendChange = async (...change) =>
+    (await request(...change)) !== null;
+
+  const create = async (name: string, size: number) => {
+    const updated = await request("", "POST", { name, size });
+    if (updated) setSelectedId(updated[0]?.id ?? null);
   };
 
-  return <div className="space-y-8 p-10 text-neutral-100">
-    <section className="rounded-2xl bg-neutral-800 p-8">
-      <h2 className="mb-4 text-3xl font-semibold">Luo Vesiviikon turnaus</h2>
-      <label className="mb-4 block text-lg">Turnauksen nimi<input className="mt-2 block w-full rounded-lg bg-neutral-700 p-3" value={tournamentName} onChange={(event) => setTournamentName(event.target.value)} /></label>
-      <p className="mb-3">Valitse 2–32 pelaajaa. Valintajärjestys määrittää otteluparit.</p>
-      <div className="grid max-h-64 grid-cols-2 gap-2 overflow-auto rounded-lg bg-neutral-900 p-4 md:grid-cols-4">
-        {players.map((player) => <label key={player.id} className="flex items-center gap-2"><input type="checkbox" checked={selectedIds.includes(player.id)} onChange={(event) => setSelectedIds((ids) => event.target.checked ? [...ids, player.id] : ids.filter((id) => id !== player.id))} />{player.firstName} {player.lastName}</label>)}
-      </div>
-      <button className="mt-5 rounded-lg bg-primary-600 px-6 py-3 font-semibold disabled:opacity-50" disabled={busy || selectedIds.length < 2} onClick={createTournament}>{busy ? "Luodaan…" : "Luo single-elimination-bräketti"}</button>
-      {error && <p role="alert" className="mt-3 text-red-300">{error}</p>}
-    </section>
-    {tournaments.map((tournament) => <section key={tournament.id} className="rounded-2xl bg-neutral-800 p-8">
-      <div className="mb-6 flex items-baseline justify-between"><h2 className="text-3xl font-semibold">{tournament.name}</h2><span className="text-neutral-300">{tournament.status === "complete" ? "Päättynyt" : "Käynnissä"}</span></div>
-      <div className="flex gap-6 overflow-x-auto pb-3">
-        {[...new Set(tournament.matches.map((match) => match.round))].sort((a, b) => a - b).map((round) => <div key={round} className="min-w-64 space-y-3"><h3 className="font-semibold">{round === Math.max(...tournament.matches.map((match) => match.round)) ? "Finaali" : `Kierros ${round}`}</h3>
-          {tournament.matches.filter((match) => match.round === round).map((match) => <div key={match.id} className="rounded-xl bg-neutral-900 p-4">
-            <p className={match.winnerId === match.playerOneId ? "font-bold text-emerald-300" : ""}>{name(match.playerOne)}</p><p className={match.winnerId === match.playerTwoId ? "font-bold text-emerald-300" : ""}>{name(match.playerTwo)}</p>
-            {!match.winnerId && match.playerOneId && match.playerTwoId && <div className="mt-3 flex flex-wrap gap-2"><button className="rounded bg-primary-700 px-3 py-1" onClick={() => recordWinner(tournament, match, match.playerOneId!)}>Voitti: {name(match.playerOne)}</button><button className="rounded bg-primary-700 px-3 py-1" onClick={() => recordWinner(tournament, match, match.playerTwoId!)}>Voitti: {name(match.playerTwo)}</button></div>}
-            {match.winnerId && <p className="mt-2 text-sm text-neutral-400">Voittaja: {name(match.winner)}</p>}
-          </div>)}
-        </div>)}
-      </div>
-    </section>)}
-  </div>;
-}
+  const remove = async (id: number) => {
+    const updated = await request(`/${id}`, "DELETE");
+    if (updated) setSelectedId(updated[0]?.id ?? null);
+  };
+
+  const tabStyles = (active: boolean) =>
+    `flex shrink-0 items-center gap-2 rounded-full px-5 py-2 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sky-400 ${
+      active
+        ? "bg-neutral-100 text-neutral-900"
+        : "bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
+    }`;
+
+  return (
+    <div className="grid h-screen grid-rows-[auto_minmax(0,1fr)] text-neutral-100">
+      <header className="flex items-center gap-10 bg-neutral-900 px-12 py-6">
+        <h1 className="shrink-0 text-4xl font-bold">Vesiviikko</h1>
+        {tournaments.length > 0 && (
+          <nav
+            aria-label="Turnaukset"
+            className="flex min-w-0 gap-3 overflow-x-auto p-1"
+          >
+            <button
+              aria-pressed={!selected}
+              className={tabStyles(!selected)}
+              onClick={() => setSelectedId(null)}
+              type="button"
+            >
+              <FiPlus aria-hidden="true" /> Uusi
+            </button>
+            {tournaments.map((tournament) => (
+              <button
+                aria-pressed={tournament.id === selectedId}
+                className={tabStyles(tournament.id === selectedId)}
+                key={tournament.id}
+                onClick={() => setSelectedId(tournament.id)}
+                title={`${STATUS_TEXT[tournament.status]}, luotu ${formatDate(tournament.createdAt)}`}
+                type="button"
+              >
+                {tournament.status !== "complete" && (
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      tournament.status === "active"
+                        ? "bg-emerald-500"
+                        : "bg-amber-400"
+                    }`}
+                  />
+                )}
+                {tournament.name}
+              </button>
+            ))}
+          </nav>
+        )}
+      </header>
+      <main className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
+        <div aria-live="polite">
+          {error && (
+            <p className="bg-red-950 px-12 py-3 font-medium text-red-200">
+              {error}
+            </p>
+          )}
+        </div>
+        {selected ? (
+          <BracketView
+            busy={busy}
+            key={selected.id}
+            onDelete={() => remove(selected.id)}
+            sendChange={sendChange}
+            tournament={selected}
+          />
+        ) : (
+          <CreateBracket busy={busy} onCreate={create} />
+        )}
+      </main>
+    </div>
+  );
+};

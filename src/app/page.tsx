@@ -26,7 +26,7 @@ export default async function Page({
       tabIndex={-1}
       className="grid h-screen grid-rows-[auto_minmax(0,_1fr)]"
     >
-      <MainHeader seasonal={seasonal} />
+      <MainHeader />
       <HomeLayout
         leaderboard={leaderboard}
         recentPlayers={recentPlayers}

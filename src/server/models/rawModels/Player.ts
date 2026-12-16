@@ -23,6 +23,12 @@ class Player extends Model {
 
   declare featuredBadgeId: string | null;
 
+  declare nicknameStyleId: string | null;
+
+  declare animatedEmojiId: string | null;
+
+  declare backgroundId: string | null;
+
   declare nineBallElo: number;
 
   declare nineBallSeasonElo: number | null;
@@ -69,6 +75,21 @@ Player.init(
       defaultValue: null,
     },
     featuredBadgeId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      defaultValue: null,
+    },
+    nicknameStyleId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      defaultValue: null,
+    },
+    animatedEmojiId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      defaultValue: null,
+    },
+    backgroundId: {
       type: DataTypes.STRING,
       allowNull: true,
       defaultValue: null,

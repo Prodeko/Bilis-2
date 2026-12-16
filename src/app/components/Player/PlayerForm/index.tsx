@@ -7,6 +7,8 @@ import { HiUserAdd } from "react-icons/hi";
 
 import { BadgeBall } from "@ui/BadgeBall";
 import { TextButton } from "@ui/Buttons/TextButton";
+import { ChoiceChip, EmptyPreview } from "@ui/ChoiceChip";
+import { PlayerEmoji } from "@ui/PlayerEmoji";
 
 import {
   type NewPlayer,
@@ -14,7 +16,9 @@ import {
   player as playerParser,
 } from "@common/types";
 import type { PlayerBadge } from "@common/utils/achievements";
+import type { RewardChoices } from "@common/utils/rewards";
 import { Field } from "@components/Player/PlayerForm/Field";
+import { RewardPicker } from "@components/Player/PlayerForm/RewardPicker";
 
 type Props = {
   player?: Player;
@@ -38,6 +42,13 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
     player?.featuredBadgeId ?? null,
   );
 
+  const savedRewards: RewardChoices = {
+    nicknameStyleId: player?.nicknameStyleId ?? null,
+    animatedEmojiId: player?.animatedEmojiId ?? null,
+    backgroundId: player?.backgroundId ?? null,
+  };
+  const [rewards, setRewards] = useState(savedRewards);
+
   const router = useRouter();
 
   const setPlayerKey = (key: keyof NewPlayer) => (val: unknown) => {
@@ -50,7 +61,7 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ ...oldPlayer, featuredBadgeId }),
+      body: JSON.stringify({ ...oldPlayer, featuredBadgeId, ...rewards }),
     });
     const data = await res.json();
     const updatedPlayer = playerParser.parse(data);
@@ -122,6 +133,7 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
             <EmojiPicker
               onEmojiClick={(e) => {
                 setPlayerKey("emoji")(e.emoji);
+                setRewards((r) => ({ ...r, animatedEmojiId: null }));
                 setEmojiSelectorOpen(false);
               }}
               height={280}
@@ -136,7 +148,16 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
               onClick={() => setEmojiSelectorOpen(true)}
               className="flex h-64 w-64 cursor-pointer items-center justify-center rounded-[50%] bg-white text-7xl text-neutral-600 transition-all duration-200 hover:scale-105 hover:shadow-xl hover:ease-out"
             >
-              {playerData.emoji === "" ? "?" : playerData.emoji}
+              {playerData.emoji === "" ? (
+                "?"
+              ) : (
+                <PlayerEmoji
+                  player={{
+                    emoji: playerData.emoji,
+                    animatedEmojiId: rewards.animatedEmojiId,
+                  }}
+                />
+              )}
             </div>
           )}
         </div>
@@ -150,36 +171,46 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
             )}
             {availableBadges.length > 0 && (
               <div className="mt-3 flex max-h-56 flex-wrap gap-3 overflow-y-auto p-1">
-                {[null, ...availableBadges].map((badge) => (
-                  <label
-                    className="flex cursor-pointer items-center gap-3 rounded-full bg-neutral-800 py-1 pl-1 pr-5 font-medium text-neutral-100 ring-1 ring-neutral-600 hover:bg-neutral-700 has-[:checked]:bg-primary-600 has-[:checked]:ring-2 has-[:checked]:ring-sky-400 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sky-400"
-                    key={badge?.id ?? "none"}
-                  >
-                    <input
-                      checked={featuredBadgeId === (badge?.id ?? null)}
-                      className="sr-only"
-                      name="featured-badge"
-                      onChange={() => setFeaturedBadgeId(badge?.id ?? null)}
-                      type="radio"
-                    />
-                    {badge ? (
+                <ChoiceChip
+                  checked={featuredBadgeId === null}
+                  group="featured-badge"
+                  id="none"
+                  label="No badge"
+                  onSelect={() => setFeaturedBadgeId(null)}
+                  preview={<EmptyPreview />}
+                />
+                {availableBadges.map((badge) => (
+                  <ChoiceChip
+                    checked={featuredBadgeId === badge.id}
+                    group="featured-badge"
+                    id={badge.id}
+                    key={badge.id}
+                    label={badge.name}
+                    onSelect={() => setFeaturedBadgeId(badge.id)}
+                    preview={
                       <BadgeBall
                         icon={badge.icon}
                         rarity={badge.rarity}
                         size="sm"
                       />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="h-9 w-9 rounded-full border-2 border-dashed border-neutral-500"
-                      />
-                    )}
-                    {badge?.name ?? "No badge"}
-                  </label>
+                    }
+                  />
                 ))}
               </div>
             )}
           </fieldset>
+        )}
+        {isUpdate && (
+          <RewardPicker
+            choices={rewards}
+            onChange={(kind, id) =>
+              setRewards((current) => ({ ...current, [kind]: id }))
+            }
+            saved={savedRewards}
+            unlockedBadgeIds={availableBadges
+              .filter((badge) => badge.unlocked)
+              .map((badge) => badge.id)}
+          />
         )}
         <TextButton
           buttonType="button"

@@ -1,0 +1,7 @@
+dragon.webp, fire.webp, star.webp, trophy.webp:
+Noto Animated Emoji, (c) Google, CC BY 4.0
+https://googlefonts.github.io/noto-emoji-animation/
+https://creativecommons.org/licenses/by/4.0/
+
+Muutokset: pienennetty 192 pikseliin; dragon ja star pysähtyvät hetkeksi
+animaation puolivälissä.

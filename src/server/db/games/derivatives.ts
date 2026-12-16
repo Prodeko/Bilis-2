@@ -12,7 +12,6 @@ import { DEFAULT_ELO, ZEROTH_GAME } from "@common/utils/constants";
 import {
   calculateLongestContinuousSequence,
   computeWinLossStats,
-  formatFullName,
   formatIsoStringToDate,
 } from "@common/utils/helperFunctions";
 import { getCurrentSeason } from "@server/db/seasons";
@@ -239,8 +238,8 @@ const formatRecentGame = (game: GameModel, seasonal = false): RecentGame => {
     underTable: game.underTable,
     gameType: game.gameType ?? "8ball",
     formattedTimeString: formatIsoStringToDate(game.createdAt.toISOString()),
-    winner: `${formatFullName(game.winner, true, Boolean(game.winner.nickname))}`,
-    loser: `${formatFullName(game.loser, true, Boolean(game.loser.nickname))}`,
+    winner: game.winner.toJSON(),
+    loser: game.loser.toJSON(),
   };
 };
 

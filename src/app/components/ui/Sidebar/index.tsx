@@ -8,9 +8,7 @@ import { FiBarChart2, FiCircle, FiGitBranch, FiHome } from "react-icons/fi";
 import { PlayerSearch } from "@ui/Sidebar/PlayerSearch";
 import { Settings } from "@ui/Sidebar/Settings";
 import { SidebarLink } from "@ui/Sidebar/SidebarLink";
-import { Toggle } from "@ui/Toggle";
 
-import type { Season } from "@common/types";
 import {
   FEATURES,
   type Feature,
@@ -30,16 +28,11 @@ const styles = cva(
   },
 );
 interface Props extends ComponentPropsWithoutRef<"aside"> {
-  currentSeason: Season;
   initialSettings: FeatureSettings;
 }
 
-export const Sidebar = ({
-  currentSeason,
-  initialSettings,
-  ...props
-}: Props) => {
-  const { seasonal, toggleSeasonalMode } = useSeasonalMode();
+export const Sidebar = ({ initialSettings, ...props }: Props) => {
+  const { seasonal } = useSeasonalMode();
   const [settings, setSettings] = useState(initialSettings);
   const pathname = usePathname();
   const router = useRouter();
@@ -55,9 +48,14 @@ export const Sidebar = ({
   return (
     <aside {...props} className={styles({ seasonal })}>
       <nav className="flex flex-col items-center gap-6 ">
-        <SidebarLink path="/" Icon={FiHome} />
+        <SidebarLink path="/" Icon={FiHome} keepSeason />
         {settings.nineBall && (
-          <SidebarLink path="/9-ball" Icon={FiCircle} label="9-ball" />
+          <SidebarLink
+            path="/9-ball"
+            Icon={FiCircle}
+            label="9-ball"
+            keepSeason
+          />
         )}
         {settings.bracket && (
           <SidebarLink
@@ -70,9 +68,6 @@ export const Sidebar = ({
         <PlayerSearch />
       </nav>
       <div className="flex flex-col items-center gap-6 ">
-        {currentSeason && (
-          <Toggle on={seasonal} onChange={toggleSeasonalMode} />
-        )}
         <Settings settings={settings} onChange={changeSetting} />
       </div>
     </aside>

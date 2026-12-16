@@ -5,6 +5,7 @@ import {
   player as playerParser,
   playerUpdate,
 } from "@common/types";
+import { REWARD_KINDS, findRewardError } from "@common/utils/rewards";
 import { getPlayerStats } from "@server/db/games/derivatives";
 import { getPlayerById, updatePlayerById } from "@server/db/players";
 import { getPlayerProgressForId } from "@server/db/players/badges";
@@ -39,23 +40,24 @@ export async function PUT(
 
   const playerData = await req.json();
   const parsedUpdate = playerUpdate.parse(playerData);
-  if (
-    parsedUpdate.featuredBadgeId !== undefined &&
-    parsedUpdate.featuredBadgeId !== null
-  ) {
-    const currentPlayer = await getPlayerById(id);
-    const isAlreadyFeatured =
-      currentPlayer?.featuredBadgeId === parsedUpdate.featuredBadgeId;
-    const isUnlocked = (await getPlayerProgressForId(id)).badges.some(
-      (badge) =>
-        badge.id === parsedUpdate.featuredBadgeId && badge.unlocked,
-    );
-    if (!isAlreadyFeatured && !isUnlocked) {
-      return NextResponse.json(
-        { error: "Players can only feature badges they have unlocked." },
-        { status: 400 },
-      );
-    }
+  const choiceKeys = ["featuredBadgeId", ...REWARD_KINDS] as const;
+  if (choiceKeys.some((key) => parsedUpdate[key])) {
+    const [currentPlayer, progress] = await Promise.all([
+      getPlayerById(id),
+      getPlayerProgressForId(id),
+    ]);
+    const unlockedBadgeIds = progress.badges
+      .filter((badge) => badge.unlocked)
+      .map((badge) => badge.id);
+    const { featuredBadgeId } = parsedUpdate;
+    const canFeature =
+      !featuredBadgeId ||
+      featuredBadgeId === currentPlayer?.featuredBadgeId ||
+      unlockedBadgeIds.includes(featuredBadgeId);
+    const error = canFeature
+      ? findRewardError(parsedUpdate, currentPlayer ?? {}, unlockedBadgeIds)
+      : "Players can only feature badges they have unlocked.";
+    if (error) return NextResponse.json({ error }, { status: 400 });
   }
 
   const updatedPlayer = (

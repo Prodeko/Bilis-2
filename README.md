@@ -72,6 +72,17 @@ Pelaaja voi valita profiilin muokkaussivulla yhden avaamistaan badgeista
 esittelymerkiksi. Sen kuvake ja harvinaisuustason väri näkyvät profiilin nimen
 vieressä.
 
+### Palkinnot
+
+Bädgeistä avautuvat nikin värit, animoidut emojit ja profiilin taustat on
+määritelty tiedostossa `src/common/utils/rewards.ts`. Pelaaja valitsee ne
+profiilin muokkaussivulla.
+
+Animoidut emojit ovat Googlen
+[Noto Animated Emojeja](https://googlefonts.github.io/noto-emoji-animation/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Lisää uudet
+tiedostot myös listaan `public/emojis/ATTRIBUTION.txt`.
+
 ### Testidatan luominen
 
 #### `yarn dev:create-test-data`
@@ -88,7 +99,8 @@ yarn dev:migrate:up
 ```
 
 9-ballin oma pelinäkymä löytyy osoitteesta `/9-ball`. Turnausbräketti löytyy
-osoitteesta `/tournaments`; valitse 2–32 pelaajaa ja kirjaa ottelun voittaja.
+osoitteesta `/tournaments`: luo tyhjä bräketti, lisää pelaajat paikkoihin, aloita
+turnaus ja kirjaa voittajat klikkaamalla.
 Ottelut kirjataan 9-ball-peleiksi, joten ne päivittyvät kyseisen pelimuodon
 Elohon, tuloksiin ja viimeisimpien pelien listaan. Valintajärjestys määrittää
 avauskierroksen otteluparit; tyhjät paikat ohitetaan automaattisina vapaina

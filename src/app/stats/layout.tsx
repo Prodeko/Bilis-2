@@ -8,7 +8,7 @@ interface Props {
 
 const StatsLayout = ({ children }: Props) => {
   return (
-    <div className="grid h-full grid-rows-[auto_minmax(0,_1fr)]">
+    <div className="grid h-screen grid-rows-[auto_minmax(0,_1fr)]">
       <StatsHeader />
       {children}
     </div>
