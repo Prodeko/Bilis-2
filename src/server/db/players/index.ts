@@ -1,4 +1,4 @@
-import { Op, QueryTypes, Sequelize } from "sequelize";
+import { Op, QueryTypes, Sequelize, type Transaction } from "sequelize";
 
 import { type NewPlayer, type Player, newPlayer, player } from "@common/types";
 import { permutator } from "@common/utils/helperFunctions";
@@ -6,11 +6,15 @@ import { REWARDS } from "@common/utils/rewards";
 import { PlayerModel } from "@server/models";
 import dbConf from "@server/utils/dbConf";
 
+import { withLock } from "../lock";
 import { getCurrentSeason } from "../seasons";
 
 const SEASON_REWARD_IDS = REWARDS.filter(
   (reward) => reward.kind === "animatedEmojiId" && reward.onlyWhileUnlocked,
 ).map((reward) => reward.id);
+
+/** A player with the same first name, last name and nickname exists. */
+export class PlayerExistsError extends Error {}
 
 const createPlayer = async (player: NewPlayer): Promise<PlayerModel> => {
   const parsedPlayer = newPlayer.parse(player);
@@ -18,12 +22,32 @@ const createPlayer = async (player: NewPlayer): Promise<PlayerModel> => {
     ...parsedPlayer,
     elo: 400,
   };
-  const createdPlayer = await PlayerModel.create(newPlayerWithElo);
-  return createdPlayer;
+  const sameText = (column: string, value: string) =>
+    Sequelize.where(
+      Sequelize.fn("lower", Sequelize.fn("trim", Sequelize.col(column))),
+      value.trim().toLowerCase(),
+    );
+
+  return withLock("newPlayer", async (transaction) => {
+    const existing = await PlayerModel.findOne({
+      where: {
+        [Op.and]: [
+          sameText("first_name", parsedPlayer.firstName),
+          sameText("last_name", parsedPlayer.lastName),
+          sameText("nickname", parsedPlayer.nickname),
+        ],
+      },
+      transaction,
+    });
+    if (existing) throw new PlayerExistsError("This player already exists");
+    return PlayerModel.create(newPlayerWithElo, { transaction });
+  });
 };
 
-const getPlayerById = async (id: number): Promise<PlayerModel | null> =>
-  PlayerModel.findByPk(id);
+const getPlayerById = async (
+  id: number,
+  transaction?: Transaction,
+): Promise<PlayerModel | null> => PlayerModel.findByPk(id, { transaction });
 
 const getRandomPlayer = (): Promise<PlayerModel | null> =>
   PlayerModel.findOne({
@@ -38,11 +62,12 @@ const getRandomPlayer = (): Promise<PlayerModel | null> =>
 const updatePlayerById = async (
   id: number,
   data: Partial<Player>,
+  transaction?: Transaction,
 ): Promise<PlayerModel> => {
-  const player = await getPlayerById(id);
+  const player = await getPlayerById(id, transaction);
   if (!player) throw Error(`Player with id ${id} not found`);
   if ("id" in data) throw Error("Updating player id is not allowed");
-  const updated = await player.update(data);
+  const updated = await player.update(data, { transaction });
   return updated;
 };
 
@@ -60,9 +85,16 @@ const getPlayers = async (
   gameType: "8ball" | "9ball" = "8ball",
 ): Promise<PlayerModel[]> => {
   const season = seasonal ? await getCurrentSeason() : null;
-  const ratingColumn = gameType === "9ball"
-    ? seasonal ? "nineBallSeasonElo" : "nineBallElo"
-    : seasonal ? "seasonElo" : "elo";
+  // Kausien välissä kausilista on tyhjä
+  if (seasonal && !season) return [];
+  const ratingColumn =
+    gameType === "9ball"
+      ? seasonal
+        ? "nineBallSeasonElo"
+        : "nineBallElo"
+      : seasonal
+        ? "seasonElo"
+        : "elo";
   return PlayerModel.findAll({
     limit: amount,
     order: [[ratingColumn, "DESC"]],

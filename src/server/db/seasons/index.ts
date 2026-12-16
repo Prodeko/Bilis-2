@@ -1,4 +1,4 @@
-import { Op, Sequelize } from "sequelize";
+import { Op, Sequelize, type Transaction } from "sequelize";
 
 import type { NewSeason } from "@common/types";
 import { SeasonModel } from "@server/models";
@@ -28,7 +28,9 @@ const createSeason = async (season: NewSeason): Promise<SeasonModel> => {
   return createdSeason;
 };
 
-const getCurrentSeason = async (): Promise<SeasonModel | null> => {
+const getCurrentSeason = async (
+  transaction?: Transaction,
+): Promise<SeasonModel | null> => {
   const currentSeason = await SeasonModel.findOne({
     where: {
       [Op.and]: [
@@ -36,6 +38,7 @@ const getCurrentSeason = async (): Promise<SeasonModel | null> => {
         Sequelize.literal('"end" >= current_date'),
       ],
     },
+    transaction,
   });
 
   return currentSeason;

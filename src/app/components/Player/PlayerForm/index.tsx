@@ -21,6 +21,7 @@ export const PlayerForm = () => {
 
   const [emojiSelectorOpen, setEmojiSelectorOpen] = useState<boolean>(false);
   const [isButtonPressed, setButtonPressed] = useState(false);
+  const [error, setError] = useState("");
   const router = useRouter();
 
   const setPlayerKey = (key: keyof NewPlayer) => (val: unknown) => {
@@ -31,6 +32,7 @@ export const PlayerForm = () => {
     // Disabled while the request runs so a double click can't create the
     // player twice; enabled again if it fails, so the form can be retried
     setButtonPressed(true);
+    setError("");
     try {
       const res = await fetch("/api/player/", {
         method: "POST",
@@ -39,11 +41,17 @@ export const PlayerForm = () => {
         },
         body: JSON.stringify(newPlayer),
       });
+      if (res.status === 409) {
+        setError("A player with this name and nickname already exists.");
+        setButtonPressed(false);
+        return;
+      }
       const data = await res.json();
       const parsedPlayer = playerParser.parse(data);
       router.push(`/player/${parsedPlayer.id}`);
     } catch (error) {
       console.error("Creating the player failed", error);
+      setError("Creating the player failed. Try again.");
       setButtonPressed(false);
     }
   };
@@ -116,6 +124,11 @@ export const PlayerForm = () => {
           text="Create player"
           intent="primary"
         />
+        {error && (
+          <p className="text-lg text-red-200" role="alert">
+            {error}
+          </p>
+        )}
       </form>
     </div>
   );

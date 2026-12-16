@@ -48,6 +48,21 @@ export const reducer = (state: State, action: Action): State => {
           ),
         ],
       };
+    case "SYNC_RECENT_PLAYERS": {
+      // Järjestys säilyy, mutta Fargot päivittyvät
+      const fresh = action.payload;
+      return {
+        ...state,
+        recentPlayers: [
+          ...fresh.filter(
+            ({ id }) => !state.recentPlayers.some((p) => p.id === id),
+          ),
+          ...state.recentPlayers.map(
+            (p) => fresh.find(({ id }) => id === p.id) ?? p,
+          ),
+        ],
+      };
+    }
     case "RESET_PLAYERS":
       return {
         ...state,
@@ -101,6 +116,10 @@ export type Action =
       payload: Player[];
     }
   | {
+      type: "SYNC_RECENT_PLAYERS";
+      payload: Player[];
+    }
+  | {
       type: "RESET_PLAYERS";
       payload: Side;
     }
@@ -142,6 +161,11 @@ export const setUndertable = (payload: boolean): Action => ({
 
 export const addToRecentPlayers = (players: Player[]): Action => ({
   type: "ADD_TO_RECENT_PLAYERS",
+  payload: players,
+});
+
+export const syncRecentPlayers = (players: Player[]): Action => ({
+  type: "SYNC_RECENT_PLAYERS",
   payload: players,
 });
 

@@ -64,6 +64,8 @@ describe("update player by id", () => {
       ...mockDataForPlayer,
       ...mockDataForPlayerUpdate,
     });
-    expect(mockPlayerUpdate).toHaveBeenCalledWith(mockDataForPlayerUpdate);
+    expect(mockPlayerUpdate).toHaveBeenCalledWith(mockDataForPlayerUpdate, {
+      transaction: undefined,
+    });
   });
 });
