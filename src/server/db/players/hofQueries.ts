@@ -4,276 +4,133 @@ import { type HofPlayer, hofPlayer } from "@common/types";
 import { PlayerModel } from "@server/models";
 import dbConf from "@server/utils/dbConf";
 
-/**
-This file includes queries used to compute hall of fame statistics. Functions in this file should return 
-objects that have fields from player type and also a field called "hofStat" that is in formatted form.
-We format the stat already in the backend because this simplifies the frontend code greatly.
- */
+type HofStat =
+  | "peakElo"
+  | "winStreak"
+  | "winPercentage"
+  | "gamesPlayed"
+  | "undertableWins"
+  | "gamesInOneDay";
 
-const getHighestEloAllTimePlayer = async (): Promise<HofPlayer> => {
-  const [response] = (await dbConf.sequelize.query(
-    `--sql
-      SELECT winner_id, winner_elo_after
-      FROM games
-      WHERE game_type = '8ball'
-      ORDER BY winner_elo_after DESC
-      LIMIT 1
-    `,
-    { type: QueryTypes.SELECT },
-  )) as [
-    {
-      winner_id: number;
-      winner_elo_after: number;
-    },
-  ];
+type HallOfFame = Partial<Record<HofStat, HofPlayer>>;
 
-  const topPlayer = await PlayerModel.findOne({
-    where: {
-      id: response?.winner_id,
-    },
-  });
-
-  if (!response || !topPlayer)
-    throw new Error("No top player or top player game found!");
-
-  const hallOfFamePlayer = {
-    ...topPlayer.toJSON(),
-    hofStat: response.winner_elo_after.toFixed(2),
-  };
-  return hofPlayer.parse(hallOfFamePlayer);
+const formatStat = (stat: HofStat, value: number): string | number => {
+  if (stat === "peakElo") return value.toFixed(2);
+  if (stat === "winPercentage") return `${value.toFixed(1)}%`;
+  return value;
 };
 
-const getHighestWinPercentage = async (): Promise<HofPlayer> => {
-  const [response] = (await dbConf.sequelize.query(
-    `--sql
-    WITH lost_games AS (
-      SELECT loser_id, COUNT(*) as lost_games_count 
-      FROM games 
-      WHERE game_type = '8ball'
-      GROUP BY loser_id
-    ),
+interface HofRow {
+  stat: HofStat;
+  playerId: number;
+  value: number;
+}
 
-    won_games AS (
-      SELECT winner_id, COUNT(*) as won_games_count
-      FROM games 
-      WHERE game_type = '8ball'
-      GROUP BY winner_id
-    )
+const selectRows = (sql: string) =>
+  dbConf.sequelize.query<HofRow>(sql, { type: QueryTypes.SELECT });
 
-    SELECT 
-      winner_id, 
-      CAST((won_games_count * 100.0) / (won_games_count + lost_games_count) AS REAL) as win_percentage
-    FROM won_games
-    JOIN lost_games
-    ON winner_id = loser_id
-    GROUP BY winner_id, won_games_count, lost_games_count
-    ORDER BY win_percentage DESC
-    LIMIT 1
-  `,
-    { type: QueryTypes.SELECT },
-  )) as [
-    {
-      winner_id: number;
-      win_percentage: number;
-    },
-  ];
-
-  const player = await PlayerModel.findOne({
-    where: { id: response.winner_id },
-  });
-
-  if (!player) throw new Error("No player found!");
-
-  const hallOfFamePlayer = {
-    ...player.toJSON(),
-    hofStat: `${response.win_percentage.toFixed(1)}%`,
-  };
-  return hofPlayer.parse(hallOfFamePlayer);
-};
-
-const getHighestStreak = async (): Promise<HofPlayer> => {
-  // NOTE: The following query is pretty advanced and uses some tricks to get the result needed.
-  const response = (await dbConf.sequelize.query(
-    `--sql
-      -- Based on https://stackoverflow.com/a/17839755
-
-      -- Temporary view of games table where the winning and losing sides are merged to one colum
-      WITH transformed_data AS (
-        SELECT id, winner_id as player_id, true AS is_winner
-        FROM games WHERE game_type = '8ball'
-        UNION
-        SELECT id, loser_id as player_id, false AS is_winner
-        FROM games WHERE game_type = '8ball'
-      ),
-
-      -- "Edge detection" of streaks: boundaries where a game is won and the previous game was lost
-      new_streaks AS (
-        SELECT id, player_id, is_winner,
-          is_winner AND NOT lag(is_winner, 1, false) over (PARTITION BY player_id ORDER BY id ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) as is_beginning_of_new_streak
-        FROM transformed_data
-      ), 
-
-      -- Add the number of "edges", aka. new streaks, to each game.
-      -- This effectively gives each streak an identifier, and associates each won game with one such identifier.
-      streak_id AS (
-        SELECT 
-          player_id,
-          SUM(is_beginning_of_new_streak::int) OVER (PARTITION BY player_id ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) as streak_id
-        FROM new_streaks
-        WHERE is_winner = true
-      ),
-      
-      -- Count the number of records per streak
-      records_per_streak as (
-        SELECT player_id, streak_id, COUNT(*) as streak_length
-        FROM streak_id
-        GROUP BY player_id, streak_id
-      )
-
-
-      -- Select the longest streak
-      SELECT player_id, streak_length
-      FROM records_per_streak
-      ORDER BY streak_length DESC
-      LIMIT 1;
-  `,
-    { type: QueryTypes.SELECT },
-  )) as [{ player_id: number; streak_length: number }];
-
-  if (!response) throw new Error("No games in database");
-
-  const player = await PlayerModel.findOne({
-    where: {
-      id: response[0].player_id,
-    },
-  });
-
-  if (!player) throw new Error("No player found!");
-
-  const hallOfFamePlayer = {
-    ...player.toJSON(),
-    hofStat: response[0].streak_length,
-  };
-  return hofPlayer.parse(hallOfFamePlayer);
-};
-
-const getMostGamesPlayed = async (): Promise<HofPlayer> => {
-  const [response] = (await dbConf.sequelize.query(
-    `--sql
-    WITH game_participants AS (
-      SELECT winner_id AS player_id, created_at
-      FROM games
-      WHERE game_type = '8ball'
+const TOTALS_QUERY = `--sql
+  WITH totals AS (
+    SELECT
+      player_id,
+      SUM(games) AS games,
+      SUM(wins) AS wins,
+      SUM(undertable_wins) AS undertable_wins,
+      MAX(peak_elo) AS peak_elo
+    FROM (
+      SELECT winner_id AS player_id, COUNT(*) AS games, COUNT(*) AS wins,
+        COUNT(*) FILTER (WHERE under_table) AS undertable_wins,
+        MAX(winner_elo_after) AS peak_elo
+      FROM games WHERE game_type = '8ball' GROUP BY winner_id
       UNION ALL
-      SELECT loser_id AS player_id, created_at
-      FROM games
-      WHERE game_type = '8ball'
-    )
-
-    SELECT player_id as id, count(player_id) as nof_played_games
-    FROM game_participants
+      SELECT loser_id, COUNT(*), 0, 0, NULL
+      FROM games WHERE game_type = '8ball' GROUP BY loser_id
+    ) AS sides
     GROUP BY player_id
-    ORDER BY nof_played_games DESC
-    LIMIT 1
-  `,
-    { type: QueryTypes.SELECT },
-  )) as [
-    {
-      id: number;
-      nof_played_games: number;
-    },
-  ];
+  ),
+  candidates AS (
+    SELECT 'peakElo' AS stat, player_id, peak_elo AS value FROM totals
+    UNION ALL
+    SELECT 'winPercentage', player_id, wins * 100.0 / games
+    FROM totals WHERE wins > 0 AND wins < games
+    UNION ALL
+    SELECT 'gamesPlayed', player_id, games FROM totals
+    UNION ALL
+    SELECT 'undertableWins', player_id, undertable_wins
+    FROM totals WHERE undertable_wins > 0
+  )
 
-  const player = await PlayerModel.findOne({ where: { id: response.id } });
+  SELECT DISTINCT ON (stat)
+    stat, player_id AS "playerId", value::float AS value
+  FROM candidates
+  WHERE value IS NOT NULL
+  ORDER BY stat, value DESC, player_id
+`;
 
-  if (!player) throw new Error("No player found!");
+const GAMES_IN_ONE_DAY_QUERY = `--sql
+  SELECT 'gamesInOneDay' AS stat, player_id AS "playerId",
+    SUM(games)::float AS value
+  FROM (
+    SELECT winner_id AS player_id, created_at::date AS day, COUNT(*) AS games
+    FROM games WHERE game_type = '8ball' GROUP BY 1, 2
+    UNION ALL
+    SELECT loser_id, created_at::date, COUNT(*)
+    FROM games WHERE game_type = '8ball' GROUP BY 1, 2
+  ) AS sides
+  GROUP BY player_id, day
+  ORDER BY value DESC, player_id
+  LIMIT 1
+`;
 
-  const hallOfFamePlayer = {
-    ...player.toJSON(),
-    hofStat: response.nof_played_games,
-  };
-  return hofPlayer.parse(hallOfFamePlayer);
-};
+const WIN_STREAK_QUERY = `--sql
+  WITH sides AS (
+    SELECT id, winner_id AS player_id, true AS won
+    FROM games WHERE game_type = '8ball'
+    UNION ALL
+    SELECT id, loser_id, false
+    FROM games WHERE game_type = '8ball'
+  ),
+  -- Saman putken voitoilla on takanaan yhtä monta tappiota
+  numbered AS (
+    SELECT player_id, won,
+      COUNT(*) FILTER (WHERE NOT won)
+        OVER (PARTITION BY player_id ORDER BY id) AS losses_before
+    FROM sides
+  )
 
-const getMostUndertableWins = async (): Promise<HofPlayer> => {
-  const [response] = (await dbConf.sequelize.query(
-    `--sql
-    SELECT players.id, COUNT(games.id) as nof_undertable_games
-    FROM players
-    LEFT JOIN games
-    ON players.id = games.winner_id
-    WHERE games.under_table = true AND games.game_type = '8ball'
-    GROUP BY 1
-    ORDER BY nof_undertable_games DESC
-    LIMIT 1
-  `,
-    { type: QueryTypes.SELECT },
-  )) as [
-    {
-      id: number;
-      nof_undertable_games: number;
-    },
-  ];
+  SELECT 'winStreak' AS stat, player_id AS "playerId", COUNT(*)::float AS value
+  FROM numbered
+  WHERE won
+  GROUP BY player_id, losses_before
+  ORDER BY value DESC, player_id
+  LIMIT 1
+`;
 
-  const player = await PlayerModel.findOne({ where: { id: response.id } });
-
-  if (!player) throw new Error("No player found!");
-
-  const hallOfFamePlayer = {
-    ...player.toJSON(),
-    hofStat: response.nof_undertable_games,
-  };
-  return hofPlayer.parse(hallOfFamePlayer);
-};
-
-const getMostPlayedGamesInOneDay = async (): Promise<HofPlayer> => {
-  const [response] = (await dbConf.sequelize.query(
-    `--sql
-    WITH game_participants AS (
-      SELECT winner_id AS player_id, created_at
-      FROM games
-      WHERE game_type = '8ball'
-      UNION ALL
-      SELECT loser_id AS player_id, created_at
-      FROM games
-      WHERE game_type = '8ball'
+/**
+ * The record holder of each hall of fame stat, 8-ball only. The player with
+ * the smaller id wins a tie. A stat without any games is left out.
+ */
+const getHallOfFame = async (): Promise<HallOfFame> => {
+  const rows = (
+    await Promise.all(
+      [TOTALS_QUERY, GAMES_IN_ONE_DAY_QUERY, WIN_STREAK_QUERY].map(selectRows),
     )
+  ).flat();
 
-    SELECT 
-      players.id, 
-      date_trunc('day', game_participants.created_at::date) as date,
-      COUNT(game_participants.player_id) as nof_games
-    FROM players
-    JOIN game_participants
-    ON players.id = game_participants.player_id
-    GROUP BY 1,2
-    ORDER BY nof_games DESC
-    LIMIT 1
-  `,
-    { type: QueryTypes.SELECT },
-  )) as [
-    {
-      id: number;
-      nof_games: number;
-    },
-  ];
+  const players = await PlayerModel.findAll({
+    where: { id: rows.map((row) => row.playerId) },
+  });
+  const playersById = new Map(players.map((p) => [p.id, p.toJSON()]));
 
-  const player = await PlayerModel.findOne({ where: { id: response.id } });
-
-  if (!player) throw new Error("No player found!");
-
-  const hallOfFamePlayer = {
-    ...player.toJSON(),
-    hofStat: response.nof_games,
-  };
-  return hofPlayer.parse(hallOfFamePlayer);
+  return Object.fromEntries(
+    rows.map(({ stat, playerId, value }) => [
+      stat,
+      hofPlayer.parse({
+        ...playersById.get(playerId),
+        hofStat: formatStat(stat, value),
+      }),
+    ]),
+  );
 };
 
-export {
-  getHighestEloAllTimePlayer,
-  getHighestStreak,
-  getHighestWinPercentage,
-  getMostGamesPlayed,
-  getMostUndertableWins,
-  getMostPlayedGamesInOneDay,
-};
+export { getHallOfFame, type HofStat };

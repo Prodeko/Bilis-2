@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import TimeSeriesChart from "@ui/TimeSeriesChart/TimeSeriesChart";
 
 import { PlayerComparison } from "@components/Profile/ProfileCharts/PlayerComparison";
-import { getPlayerDetailedGames } from "@server/db/games/derivatives";
+import { getProfile } from "@server/db/players/profile";
 
 type DivProps = ComponentProps<"div">;
 
@@ -12,7 +12,7 @@ interface Props extends DivProps {
 }
 
 const ProfileCharts = async ({ playerId, ...props }: Props) => {
-  const gameData = await getPlayerDetailedGames(playerId);
+  const { timeSeries } = await getProfile(playerId);
   return (
     <div
       {...props}
@@ -23,7 +23,7 @@ const ProfileCharts = async ({ playerId, ...props }: Props) => {
           All time Fargo
         </h2>
         <TimeSeriesChart
-          gameData={gameData}
+          gameData={timeSeries}
           dataName="Fargo Data"
           height="100%"
         />
