@@ -1,20 +1,25 @@
 import type { PlayerStats } from "@common/types";
 
-const LEVEL_XP_THRESHOLDS = [
-  0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700,
-];
+// Tupsuun asti taso nousee helposti, sen jälkeen nousu jyrkkenee
+const TUPSU_LEVEL = 10;
 
+// Nimi vaihtuu, kun pelaaja saavuttaa tason. Raidallisia palloja on sarjassa
+// seitsemän, joten jokaisella nimellä on oman pallonsa väri.
 const LEVEL_TITLES = [
-  "Aloittelija",
-  "Harrastaja",
-  "Haastaja",
-  "Veteraani",
-  "Legenda",
+  { fromLevel: 1, title: "Fuksi", color: 1 },
+  { fromLevel: 4, title: "Maisterifuksi", color: 2 },
+  { fromLevel: 7, title: "Tupsufuksi", color: 3 },
+  { fromLevel: TUPSU_LEVEL, title: "Tupsu", color: 4 },
+  { fromLevel: 15, title: "Tripsu", color: 5 },
+  { fromLevel: 20, title: "Fabu", color: 6 },
+  { fromLevel: 25, title: "Alumni", color: 7 },
 ];
 
 const XP_PER_GAME = 10;
 const XP_PER_WIN = 5;
-const XP_PER_LEVEL_AFTER_TEN = 500;
+// Paljonko seuraava taso maksaa edellistä enemmän
+const COST_STEP_BEFORE_TUPSU = 50;
+const COST_STEP_AFTER_TUPSU = 100;
 
 const MANUAL_BADGE_IDS = [
   "vesiviikko-first",
@@ -32,237 +37,350 @@ type BadgeMetric =
   | "rivalryGames"
   | "rivalryWins"
   | "manual";
-export type BadgeRarity = "Bronze" | "Silver" | "Gold" | "Legendary";
 
 interface BadgeDefinition {
   id: string;
   name: string;
   description: string;
-  metric: BadgeMetric;
   target: number;
-  rarity: BadgeRarity;
-  icon: string;
 }
 
-const BADGES: BadgeDefinition[] = [
+// Yksi pallo profiilissa. Pallo päivittyy, kun pelaaja saavuttaa uuden tason.
+interface BadgeTrackDefinition {
+  id: string;
+  name: string;
+  metric: BadgeMetric;
+  // Helpoimmasta vaikeimpaan
+  tiers: BadgeDefinition[];
+  // Mitä seuraavaan tasoon vielä tarvitaan
+  describeNext: (value: number, next: BadgeDefinition) => string;
+}
+
+const remaining =
+  (unit: string, units: string) =>
+  (value: number, { target }: BadgeDefinition) =>
+    `Vielä ${target - value} ${target - value === 1 ? unit : units}`;
+
+const BADGE_TRACKS: BadgeTrackDefinition[] = [
   {
-    id: "first-game",
-    name: "Eka peli",
-    description: "Pelaa ensimmäinen pelisi.",
+    id: "games",
+    name: "Pelit",
     metric: "games",
-    target: 1,
-    rarity: "Bronze",
-    icon: "🎱",
+    describeNext: remaining("peli", "peliä"),
+    tiers: [
+      {
+        id: "first-game",
+        name: "Eka peli",
+        description: "Pelaa ensimmäinen pelisi.",
+        target: 1,
+      },
+      {
+        id: "ten-games",
+        name: "Vakiokasvo",
+        description: "Pelaa 10 peliä.",
+        target: 10,
+      },
+      {
+        id: "fifty-games",
+        name: "Pöydän legenda",
+        description: "Pelaa 50 peliä.",
+        target: 50,
+      },
+      {
+        id: "hundred-games",
+        name: "Satasen kerho",
+        description: "Pelaa 100 peliä.",
+        target: 100,
+      },
+      {
+        id: "two-fifty-games",
+        name: "Kantapelaaja",
+        description: "Pelaa 250 peliä.",
+        target: 250,
+      },
+      {
+        id: "five-hundred-games",
+        name: "Pöytäkonkari",
+        description: "Pelaa 500 peliä.",
+        target: 500,
+      },
+      {
+        id: "thousand-games",
+        name: "Tuhannen pelin legenda",
+        description: "Pelaa 1 000 peliä.",
+        target: 1000,
+      },
+      {
+        id: "two-thousand-games",
+        name: "Pöydän omistaja",
+        description: "Pelaa 2 000 peliä.",
+        target: 2000,
+      },
+    ],
   },
   {
-    id: "first-win",
-    name: "Eka voitto",
-    description: "Voita ensimmäinen pelisi.",
+    id: "wins",
+    name: "Voitot",
     metric: "wins",
-    target: 1,
-    rarity: "Bronze",
-    icon: "🏅",
+    describeNext: remaining("voitto", "voittoa"),
+    tiers: [
+      {
+        id: "first-win",
+        name: "Eka voitto",
+        description: "Voita ensimmäinen pelisi.",
+        target: 1,
+      },
+      {
+        id: "ten-wins",
+        name: "Voiton maku",
+        description: "Voita 10 peliä.",
+        target: 10,
+      },
+      {
+        id: "fifty-wins",
+        name: "Voitonnälkä",
+        description: "Voita 50 peliä.",
+        target: 50,
+      },
+      {
+        id: "hundred-wins",
+        name: "Sata voittoa",
+        description: "Voita 100 peliä.",
+        target: 100,
+      },
+      {
+        id: "two-fifty-wins",
+        name: "Pöydän mestari",
+        description: "Voita 250 peliä.",
+        target: 250,
+      },
+      {
+        id: "five-hundred-wins",
+        name: "Voittojen valtias",
+        description: "Voita 500 peliä.",
+        target: 500,
+      },
+      {
+        id: "thousand-wins",
+        name: "Tuhannen voiton mestari",
+        description: "Voita 1 000 peliä.",
+        target: 1000,
+      },
+    ],
   },
   {
-    id: "ten-games",
-    name: "Vakiokasvo",
-    description: "Pelaa 10 peliä.",
-    metric: "games",
-    target: 10,
-    rarity: "Silver",
-    icon: "🎯",
-  },
-  {
-    id: "five-win-streak",
+    id: "win-streak",
     name: "Voittoputki",
-    description: "Voita viisi peliä peräkkäin.",
     metric: "winStreak",
-    target: 5,
-    rarity: "Gold",
-    icon: "🔥",
+    describeNext: (value, { target }) => `${value} / ${target} putkeen`,
+    tiers: [
+      {
+        id: "three-win-streak",
+        name: "Hyvä vire",
+        description: "Voita kolme peliä peräkkäin.",
+        target: 3,
+      },
+      {
+        id: "five-win-streak",
+        name: "Voittoputki",
+        description: "Voita viisi peliä peräkkäin.",
+        target: 5,
+      },
+      {
+        id: "ten-win-streak",
+        name: "Pysäyttämätön",
+        description: "Voita 10 peliä peräkkäin.",
+        target: 10,
+      },
+      {
+        id: "fifteen-win-streak",
+        name: "Voittamaton",
+        description: "Voita 15 peliä peräkkäin.",
+        target: 15,
+      },
+    ],
   },
   {
-    id: "fifty-games",
-    name: "Pöydän legenda",
-    description: "Pelaa 50 peliä.",
-    metric: "games",
-    target: 50,
-    rarity: "Legendary",
-    icon: "👑",
-  },
-  {
-    id: "hundred-games",
-    name: "Satasen kerho",
-    description: "Pelaa 100 peliä.",
-    metric: "games",
-    target: 100,
-    rarity: "Legendary",
-    icon: "💯",
-  },
-  {
-    id: "five-hundred-games",
-    name: "Pöytäkonkari",
-    description: "Pelaa 500 peliä.",
-    metric: "games",
-    target: 500,
-    rarity: "Legendary",
-    icon: "🎱",
-  },
-  {
-    id: "thousand-games",
-    name: "Tuhannen pelin legenda",
-    description: "Pelaa 1 000 peliä.",
-    metric: "games",
-    target: 1000,
-    rarity: "Legendary",
-    icon: "🏆",
-  },
-  {
-    id: "five-hundred-wins",
-    name: "Voittojen valtias",
-    description: "Voita 500 peliä.",
-    metric: "wins",
-    target: 500,
-    rarity: "Legendary",
-    icon: "🥇",
-  },
-  {
-    id: "seasonal-top-10",
-    name: "Kauden top 10",
-    description: "Nouse kuluvan kauden top 10 -sijoille.",
-    metric: "seasonTopTen",
-    target: 1,
-    rarity: "Gold",
-    icon: "🌟",
-  },
-  {
-    id: "vesiviikko-first",
-    name: "Vesiviikko #1",
-    description: "Sijoitu Vesiviikon bilisturnauksessa ensimmäiseksi.",
-    metric: "manual",
-    target: 1,
-    rarity: "Legendary",
-    icon: "🥇",
-  },
-  {
-    id: "vesiviikko-second",
-    name: "Vesiviikko #2",
-    description: "Sijoitu Vesiviikon bilisturnauksessa toiseksi.",
-    metric: "manual",
-    target: 1,
-    rarity: "Gold",
-    icon: "🥈",
-  },
-  {
-    id: "vesiviikko-third",
-    name: "Vesiviikko #3",
-    description: "Sijoitu Vesiviikon bilisturnauksessa kolmanneksi.",
-    metric: "manual",
-    target: 1,
-    rarity: "Silver",
-    icon: "🥉",
-  },
-  {
-    id: "ten-opponents",
-    name: "Monipuolinen",
-    description: "Pelaa 10 eri vastustajaa vastaan.",
+    id: "opponents",
+    name: "Vastustajat",
     metric: "uniqueOpponents",
-    target: 10,
-    rarity: "Silver",
-    icon: "🧭",
+    describeNext: remaining("vastustaja", "vastustajaa"),
+    tiers: [
+      {
+        id: "ten-opponents",
+        name: "Monipuolinen",
+        description: "Pelaa 10 eri vastustajaa vastaan.",
+        target: 10,
+      },
+      {
+        id: "fifty-opponents",
+        name: "Kaikkien kaveri",
+        description: "Pelaa 50 eri vastustajaa vastaan.",
+        target: 50,
+      },
+      {
+        id: "hundred-opponents",
+        name: "Pöydän tuntija",
+        description: "Pelaa 100 eri vastustajaa vastaan.",
+        target: 100,
+      },
+    ],
   },
   {
-    id: "fifty-opponents",
-    name: "Kaikkien kaveri",
-    description: "Pelaa 50 eri vastustajaa vastaan.",
-    metric: "uniqueOpponents",
-    target: 50,
-    rarity: "Gold",
-    icon: "🤝",
-  },
-  {
-    id: "hundred-opponents",
-    name: "Pöydän tuntija",
-    description: "Pelaa 100 eri vastustajaa vastaan.",
-    metric: "uniqueOpponents",
-    target: 100,
-    rarity: "Legendary",
-    icon: "🌍",
-  },
-  {
-    id: "rivalry-ten",
-    name: "Vakiovastustaja",
-    description: "Pelaa saman vastustajan kanssa 10 peliä.",
+    id: "rivalry-games",
+    name: "Rivaalipelit",
     metric: "rivalryGames",
-    target: 10,
-    rarity: "Silver",
-    icon: "⚔️",
+    describeNext: remaining("peli", "peliä"),
+    tiers: [
+      {
+        id: "rivalry-ten",
+        name: "Vakiovastustaja",
+        description: "Pelaa saman vastustajan kanssa 10 peliä.",
+        target: 10,
+      },
+      {
+        id: "rivalry-twenty-five",
+        name: "Ikirivalit",
+        description: "Pelaa saman vastustajan kanssa 25 peliä.",
+        target: 25,
+      },
+    ],
   },
   {
-    id: "rivalry-twenty-five",
-    name: "Ikirivalit",
-    description: "Pelaa saman vastustajan kanssa 25 peliä.",
-    metric: "rivalryGames",
-    target: 25,
-    rarity: "Gold",
-    icon: "🛡️",
-  },
-  {
-    id: "rival-tamer-five",
-    name: "Rivalin kesyttäjä",
-    description: "Voita sama vastustaja viisi kertaa.",
+    id: "rivalry-wins",
+    name: "Rivaalivoitot",
     metric: "rivalryWins",
-    target: 5,
-    rarity: "Gold",
-    icon: "🐉",
+    describeNext: remaining("voitto", "voittoa"),
+    tiers: [
+      {
+        id: "rival-tamer-five",
+        name: "Rivalin kesyttäjä",
+        description: "Voita sama vastustaja viisi kertaa.",
+        target: 5,
+      },
+      {
+        id: "rival-tamer-ten",
+        name: "Rivalin kauhu",
+        description: "Voita sama vastustaja 10 kertaa.",
+        target: 10,
+      },
+      {
+        id: "rival-tamer-twenty-five",
+        name: "Rivalin painajainen",
+        description: "Voita sama vastustaja 25 kertaa.",
+        target: 25,
+      },
+    ],
+  },
+  {
+    id: "season",
+    name: "Kausi",
+    metric: "seasonTopTen",
+    describeNext: () => "Nouse top 10:een",
+    tiers: [
+      {
+        id: "seasonal-top-10",
+        name: "Kauden top 10",
+        description: "Nouse kuluvan kauden top 10 -sijoille.",
+        target: 1,
+      },
+    ],
+  },
+  {
+    id: "vesiviikko",
+    name: "Vesiviikko",
+    metric: "manual",
+    describeNext: (_value, next) =>
+      `Seuraava: ${next.name.replace("Vesiviikko ", "sija ")}`,
+    tiers: [
+      {
+        id: "vesiviikko-third",
+        name: "Vesiviikko #3",
+        description: "Sijoitu Vesiviikon bilisturnauksessa kolmanneksi.",
+        target: 1,
+      },
+      {
+        id: "vesiviikko-second",
+        name: "Vesiviikko #2",
+        description: "Sijoitu Vesiviikon bilisturnauksessa toiseksi.",
+        target: 1,
+      },
+      {
+        id: "vesiviikko-first",
+        name: "Vesiviikko #1",
+        description: "Sijoitu Vesiviikon bilisturnauksessa ensimmäiseksi.",
+        target: 1,
+      },
+    ],
   },
 ];
 
 export interface PlayerBadge extends BadgeDefinition {
-  progress: number;
   unlocked: boolean;
 }
+
+export interface PlayerBadgeTrack {
+  id: string;
+  name: string;
+  tiers: PlayerBadge[];
+  // Korkein saavutettu taso, null kun sarjasta ei ole vielä mitään
+  current: PlayerBadge | null;
+  next: PlayerBadge | null;
+  nextText: string | null;
+  // Matka nykyisestä tasosta seuraavaan, 0–100
+  progressToNext: number;
+  ball: number;
+}
+
+const EIGHT_BALL = 8;
+
+// Tason numero on pallon numero, ja sarjan viimeinen taso on kasipallo
+const getBallNumber = (level: number, tierCount: number) =>
+  level === tierCount ? EIGHT_BALL : level;
 
 export interface PlayerProgress {
   xp: number;
   level: number;
   levelTitle: string;
+  levelColor: number;
+  nextLevelColor: number;
   currentLevelXp: number;
   nextLevelXp: number;
   progressToNextLevel: number;
   badges: PlayerBadge[];
+  badgeTracks: PlayerBadgeTrack[];
 }
 
-const getLevelProgress = (xp: number) => {
-  let levelIndex = 0;
-  for (let index = 1; index < LEVEL_XP_THRESHOLDS.length; index += 1) {
-    const threshold = LEVEL_XP_THRESHOLDS[index];
-    if (threshold === undefined || xp < threshold) break;
-    levelIndex = index;
-  }
+// XP, joka tarvitaan tasolta seuraavalle
+const getLevelCost = (level: number) =>
+  COST_STEP_BEFORE_TUPSU * Math.min(level, TUPSU_LEVEL) +
+  COST_STEP_AFTER_TUPSU * Math.max(level - TUPSU_LEVEL, 0);
 
-  const isAboveLevelTen = levelIndex === LEVEL_XP_THRESHOLDS.length - 1;
-  const currentThreshold = LEVEL_XP_THRESHOLDS[levelIndex] ?? 0;
-  const nextThreshold =
-    LEVEL_XP_THRESHOLDS[levelIndex + 1] ??
-    currentThreshold + XP_PER_LEVEL_AFTER_TEN;
-  const level = isAboveLevelTen
-    ? LEVEL_XP_THRESHOLDS.length +
-      Math.floor((xp - currentThreshold) / XP_PER_LEVEL_AFTER_TEN)
-    : levelIndex + 1;
-  const currentLevelXp = isAboveLevelTen
-    ? currentThreshold +
-      (level - LEVEL_XP_THRESHOLDS.length) * XP_PER_LEVEL_AFTER_TEN
-    : currentThreshold;
-  const nextLevelXp = isAboveLevelTen
-    ? currentLevelXp + XP_PER_LEVEL_AFTER_TEN
-    : nextThreshold;
+const getLevelTitle = (level: number) =>
+  LEVEL_TITLES.filter(({ fromLevel }) => level >= fromLevel).at(-1) ?? {
+    title: "",
+    color: 0,
+  };
+
+const getLevelProgress = (xp: number) => {
+  let level = 1;
+  let currentLevelXp = 0;
+  while (xp >= currentLevelXp + getLevelCost(level)) {
+    currentLevelXp += getLevelCost(level);
+    level += 1;
+  }
+  const nextLevelXp = currentLevelXp + getLevelCost(level);
+  const { title, color } = getLevelTitle(level);
 
   return {
     level,
+    levelTitle: title,
+    levelColor: color,
+    nextLevelColor: getLevelTitle(level + 1).color,
     currentLevelXp,
     nextLevelXp,
-    progressToNextLevel: Math.round(
+    // Alaspäin, ettei palkki näytä täydeltä ennen tason nousua
+    progressToNextLevel: Math.floor(
       ((xp - currentLevelXp) / (nextLevelXp - currentLevelXp)) * 100,
     ),
   };
@@ -293,34 +411,57 @@ const getPlayerProgress = (
     manual: 0,
   };
 
+  const badgeTracks = BADGE_TRACKS.map(
+    ({ id, name, metric, tiers, describeNext }): PlayerBadgeTrack => {
+      const value = metrics[metric];
+      const badges = tiers.map((tier) => ({
+        ...tier,
+        unlocked:
+          metric === "manual"
+            ? options.awardedBadgeIds.includes(tier.id)
+            : value >= tier.target,
+      }));
+      const level =
+        badges.map(({ unlocked }) => unlocked).lastIndexOf(true) + 1;
+      const current = badges[level - 1] ?? null;
+      const next = badges[level] ?? null;
+      const start = current?.target ?? 0;
+      return {
+        id,
+        name,
+        tiers: badges,
+        current,
+        next,
+        nextText: next && describeNext(value, next),
+        progressToNext:
+          next && next.target > start
+            ? Math.round(((value - start) / (next.target - start)) * 100)
+            : 0,
+        ball: getBallNumber(level, tiers.length),
+      };
+    },
+  );
+
   return {
     xp,
     ...levelProgress,
-    levelTitle:
-      LEVEL_TITLES[
-        Math.min(levelProgress.level - 1, LEVEL_TITLES.length - 1)
-      ] ?? "Legenda",
-    badges: BADGES.map((badge) => {
-      const unlockedManually = options.awardedBadgeIds.includes(badge.id);
-      const metricProgress = metrics[badge.metric];
-      const progress =
-        badge.metric === "manual"
-          ? Number(unlockedManually)
-          : metricProgress;
-      return {
-        ...badge,
-        progress: Math.min(progress, badge.target),
-        unlocked:
-          badge.metric === "manual"
-            ? unlockedManually
-            : progress >= badge.target,
-      };
-    }),
+    badges: badgeTracks.flatMap(({ tiers }) => tiers),
+    badgeTracks,
   };
 };
 
 const getBadgeDefinition = (badgeId: string) =>
-  BADGES.find((badge) => badge.id === badgeId);
+  BADGE_TRACKS.flatMap(({ tiers }) => tiers).find(
+    (badge) => badge.id === badgeId,
+  );
 
-export { getPlayerProgress, getBadgeDefinition, MANUAL_BADGE_IDS };
+const findTrackByBadge = (tracks: PlayerBadgeTrack[], badgeId: string) =>
+  tracks.find(({ tiers }) => tiers.some(({ id }) => id === badgeId));
+
+export {
+  findTrackByBadge,
+  getPlayerProgress,
+  getBadgeDefinition,
+  MANUAL_BADGE_IDS,
+};
 export type { ManualBadgeId };

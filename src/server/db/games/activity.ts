@@ -10,7 +10,7 @@ export interface Riser {
 }
 
 /** Players whose 8-ball Fargo has risen the most during the last 7 days. */
-const getWeeklyRisers = async (limit = 5): Promise<Riser[]> => {
+const getWeeklyRisers = async (limit = 3): Promise<Riser[]> => {
   const rows = await dbConf.sequelize.query<{ id: number; change: number }>(
     `--sql
     WITH changes AS (

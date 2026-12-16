@@ -12,14 +12,11 @@ const editPlayer = async ({ params }: { params: { id: number } }) => {
     getPlayerProgressForId(id),
   ]);
   const player = playerData?.toJSON() as Player;
-  const availableBadges = playerProgress.badges.filter(
-    (badge) => badge.unlocked || badge.id === player?.featuredBadgeId,
-  );
 
   return (
     <PlayerLayoutInner>
       <BackButton route={`/player/${player.id}`} />
-      <PlayerForm player={player} availableBadges={availableBadges} />
+      <PlayerForm player={player} badgeTracks={playerProgress.badgeTracks} />
     </PlayerLayoutInner>
   );
 };

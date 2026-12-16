@@ -2,18 +2,19 @@ import Image from "next/image";
 import type { ComponentProps } from "react";
 import { HiCog } from "react-icons/hi";
 
-import { BadgeBall } from "@ui/BadgeBall";
 import { TextButton } from "@ui/Buttons/TextButton";
 import { MottoCard } from "@ui/MottoCard";
 import { PlayerEmoji } from "@ui/PlayerEmoji";
 import { PlayerName } from "@ui/PlayerName";
+import { PoolBall } from "@ui/PoolBall";
 
 import type { Player } from "@common/types";
-import { getBadgeDefinition } from "@common/utils/achievements";
+import { findTrackByBadge } from "@common/utils/achievements";
 import { formatFullName } from "@common/utils/helperFunctions";
 import { getReward } from "@common/utils/rewards";
 import billiardPic from "@public/images/billiard–closeup.jpg";
 import { getPlayerById } from "@server/db/players";
+import { getPlayerProgressForId } from "@server/db/players/badges";
 
 type HeaderProps = ComponentProps<"header">;
 
@@ -28,9 +29,14 @@ export const ProfileHeader = async ({ playerId, ...props }: Props) => {
   const { id, motto } = player;
   const background = getReward("backgroundId", player.backgroundId);
   const name = formatFullName(player, false, !!player.nickname);
-  const featuredBadge = player.featuredBadgeId
-    ? getBadgeDefinition(player.featuredBadgeId)
+  // Näytetään aina sarjan nykyinen taso, vaikka valinta olisi tehty aiemmin
+  const featuredTrack = player.featuredBadgeId
+    ? findTrackByBadge(
+        (await getPlayerProgressForId(playerId)).badgeTracks,
+        player.featuredBadgeId,
+      )
     : undefined;
+  const featuredBadge = featuredTrack?.current;
 
   return (
     <header {...props} className="relative h-72">
@@ -64,17 +70,13 @@ export const ProfileHeader = async ({ playerId, ...props }: Props) => {
           <span className="max-w-full truncate text-center text-4xl font-semibold text-white">
             <PlayerName animate="always" player={player} showEmoji={false} />
           </span>
-          {featuredBadge && (
+          {featuredTrack && featuredBadge && (
             <span
               aria-label={`Featured badge: ${featuredBadge.name}`}
               className="inline-flex items-center gap-3 rounded-full bg-neutral-950 py-1 pl-1 pr-5 font-bold text-white"
               title={featuredBadge.description}
             >
-              <BadgeBall
-                icon={featuredBadge.icon}
-                rarity={featuredBadge.rarity}
-                size="sm"
-              />
+              <PoolBall number={featuredTrack.ball} size="sm" />
               {featuredBadge.name}
             </span>
           )}

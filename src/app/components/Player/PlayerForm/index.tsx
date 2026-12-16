@@ -5,28 +5,39 @@ import { useRouter } from "next/navigation";
 import { type MouseEvent, useState } from "react";
 import { HiUserAdd } from "react-icons/hi";
 
-import { BadgeBall } from "@ui/BadgeBall";
 import { TextButton } from "@ui/Buttons/TextButton";
 import { ChoiceChip, EmptyPreview } from "@ui/ChoiceChip";
 import { PlayerEmoji } from "@ui/PlayerEmoji";
+import { PoolBall } from "@ui/PoolBall";
 
 import {
   type NewPlayer,
   type Player,
   player as playerParser,
 } from "@common/types";
-import type { PlayerBadge } from "@common/utils/achievements";
+import {
+  type PlayerBadgeTrack,
+  findTrackByBadge,
+} from "@common/utils/achievements";
 import type { RewardChoices } from "@common/utils/rewards";
 import { Field } from "@components/Player/PlayerForm/Field";
 import { RewardPicker } from "@components/Player/PlayerForm/RewardPicker";
 
 type Props = {
   player?: Player;
-  availableBadges?: PlayerBadge[];
+  badgeTracks?: PlayerBadgeTrack[];
 };
 
-export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
+export const PlayerForm = ({ player, badgeTracks = [] }: Props) => {
   const isUpdate = player !== undefined;
+  // Esille voi valita sarjoja, joista on jo jokin taso
+  const featurable = badgeTracks.flatMap((track) =>
+    track.current ? [{ ...track, current: track.current }] : [],
+  );
+  const unlockedBadgeIds = badgeTracks
+    .flatMap(({ tiers }) => tiers)
+    .filter((badge) => badge.unlocked)
+    .map((badge) => badge.id);
 
   const [playerData, setPlayerData] = useState<NewPlayer>({
     firstName: player ? player.firstName : "",
@@ -39,7 +50,9 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
   const [emojiSelectorOpen, setEmojiSelectorOpen] = useState<boolean>(false);
   const [isButtonPressed, setButtonPressed] = useState(false);
   const [featuredBadgeId, setFeaturedBadgeId] = useState<string | null>(
-    player?.featuredBadgeId ?? null,
+    () =>
+      findTrackByBadge(badgeTracks, player?.featuredBadgeId ?? "")?.current
+        ?.id ?? null,
   );
 
   const savedRewards: RewardChoices = {
@@ -164,12 +177,12 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
         {isUpdate && (
           <fieldset className="w-full">
             <legend className="text-lg font-medium">Featured badge</legend>
-            {availableBadges.length === 0 && (
+            {featurable.length === 0 && (
               <p className="text-neutral-300">
                 Play games to unlock badges you can show on your profile.
               </p>
             )}
-            {availableBadges.length > 0 && (
+            {featurable.length > 0 && (
               <div className="mt-3 flex max-h-56 flex-wrap gap-3 overflow-y-auto p-1">
                 <ChoiceChip
                   checked={featuredBadgeId === null}
@@ -179,21 +192,15 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
                   onSelect={() => setFeaturedBadgeId(null)}
                   preview={<EmptyPreview />}
                 />
-                {availableBadges.map((badge) => (
+                {featurable.map(({ id, ball, current }) => (
                   <ChoiceChip
-                    checked={featuredBadgeId === badge.id}
+                    checked={featuredBadgeId === current.id}
                     group="featured-badge"
-                    id={badge.id}
-                    key={badge.id}
-                    label={badge.name}
-                    onSelect={() => setFeaturedBadgeId(badge.id)}
-                    preview={
-                      <BadgeBall
-                        icon={badge.icon}
-                        rarity={badge.rarity}
-                        size="sm"
-                      />
-                    }
+                    id={id}
+                    key={id}
+                    label={current.name}
+                    onSelect={() => setFeaturedBadgeId(current.id)}
+                    preview={<PoolBall number={ball} size="sm" />}
                   />
                 ))}
               </div>
@@ -207,9 +214,7 @@ export const PlayerForm = ({ player, availableBadges = [] }: Props) => {
               setRewards((current) => ({ ...current, [kind]: id }))
             }
             saved={savedRewards}
-            unlockedBadgeIds={availableBadges
-              .filter((badge) => badge.unlocked)
-              .map((badge) => badge.id)}
+            unlockedBadgeIds={unlockedBadgeIds}
           />
         )}
         <TextButton

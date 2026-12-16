@@ -32,9 +32,9 @@ export const TableActivity = async () => {
   const max = Math.max(...activity.flat());
 
   return (
-    <section className="flex h-full flex-col p-8 text-neutral-100">
+    <section className="flex h-full flex-col p-6 text-neutral-100">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-3xl font-bold">Milloin pöydällä pelataan</h2>
+        <h2 className="text-2xl font-bold">Milloin pöydällä pelataan</h2>
         {max > 0 && (
           <div
             aria-hidden="true"
@@ -51,7 +51,7 @@ export const TableActivity = async () => {
         )}
       </div>
       {max > 0 ? (
-        <table className="mt-5 w-full grow table-fixed border-separate border-spacing-0.5">
+        <table className="mt-2 w-full grow table-fixed border-separate border-spacing-0.5">
           <caption className="sr-only">
             Pelit viikonpäivän ja kellonajan mukaan viimeisten 90 päivän ajalta
           </caption>
@@ -77,14 +77,14 @@ export const TableActivity = async () => {
             {WEEKDAYS.map(({ short, long }, weekday) => (
               <tr key={short}>
                 <th
-                  className="text-left text-base font-normal text-neutral-300"
+                  className="text-left text-sm font-normal text-neutral-300"
                   scope="row"
                 >
                   {short}
                 </th>
                 {activity[weekday]?.map((games, slot) => (
                   <td
-                    className={`group relative h-8 rounded-sm hover:ring-2 hover:ring-neutral-50 ${STEPS[getStep(games, max)]}`}
+                    className={`group relative h-5 rounded-sm hover:ring-2 hover:ring-neutral-50 ${STEPS[getStep(games, max)]}`}
                     // biome-ignore lint/suspicious/noArrayIndexKey: slots are fixed
                     key={slot}
                   >
@@ -108,7 +108,7 @@ export const TableActivity = async () => {
           </tbody>
         </table>
       ) : (
-        <p className="mt-4 text-xl text-neutral-300">
+        <p className="mt-2 text-lg text-neutral-300">
           Viimeisten 90 päivän ajalta ei ole pelejä.
         </p>
       )}

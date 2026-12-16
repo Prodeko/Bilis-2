@@ -68,9 +68,14 @@ Käytettävät badge-ID:t ovat `vesiviikko-first`, `vesiviikko-second` ja
 `vesiviikko-third`. Saman badgen myöntäminen uudelleen samalle pelaajalle ei
 tee duplikaattia.
 
-Pelaaja voi valita profiilin muokkaussivulla yhden avaamistaan badgeista
-esittelymerkiksi. Sen kuvake ja harvinaisuustason väri näkyvät profiilin nimen
-vieressä.
+### Bädgit
+
+Bädgit ovat sarjoja, esimerkiksi Voitot. Jokainen sarja on yksi biljardipallo,
+jonka numero kertoo tason. Viimeinen taso on kasipallo. Sarjat ja tasot on
+määritelty tiedostossa `src/common/utils/achievements.ts`.
+
+Pelaaja voi valita profiilin muokkaussivulla yhden sarjan esille. Profiilissa
+näkyy aina sarjan nykyinen taso.
 
 ### Palkinnot
 

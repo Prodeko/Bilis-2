@@ -11,14 +11,14 @@ export const WeeklyRisers = async () => {
   const risers = await getWeeklyRisers();
 
   return (
-    <section className="p-8 text-neutral-100">
-      <h2 className="text-3xl font-bold">Viikon nousijat</h2>
+    <section className="p-6 text-neutral-100">
+      <h2 className="text-2xl font-bold">Viikon nousijat</h2>
       {risers.length > 0 ? (
-        <ol className="mt-4 flex flex-col">
+        <ol className="mt-2 flex flex-col">
           {risers.map(({ player, change }, index) => (
             <li key={player.id}>
               <Link
-                className="-mx-3 flex items-center justify-between gap-6 rounded-xl px-3 py-3 text-2xl outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-sky-400"
+                className="-mx-3 flex items-center justify-between gap-6 rounded-xl px-3 py-1.5 text-xl outline-none hover:bg-neutral-700 focus-visible:ring-2 focus-visible:ring-sky-400"
                 href={`/player/${player.id}`}
               >
                 <span className="truncate">
@@ -35,7 +35,7 @@ export const WeeklyRisers = async () => {
           ))}
         </ol>
       ) : (
-        <p className="mt-4 text-xl text-neutral-300">
+        <p className="mt-2 text-lg text-neutral-300">
           Viikkoon ei ole pelattu. Pelaa, niin nouset listalle.
         </p>
       )}

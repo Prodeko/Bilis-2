@@ -1,10 +1,11 @@
 import { Card } from "@ui/Card";
+import { POOL_BALL_COLORS, PoolBall } from "@ui/PoolBall";
 import { Tooltip } from "@ui/Tooltip";
 
 import type { PlayerStats } from "@common/types";
 import { getPlayerProgress } from "@common/utils/achievements";
 
-import { BadgeItem } from "./BadgeItem";
+import { BadgeTrackItem } from "./BadgeTrackItem";
 
 interface Props {
   stats: Pick<
@@ -23,52 +24,59 @@ interface Props {
 const Achievements = ({ stats, seasonTopTen, awardedBadgeIds }: Props) => {
   const progress = getPlayerProgress(stats, { seasonTopTen, awardedBadgeIds });
   const xpToNextLevel = progress.nextLevelXp - progress.xp;
-  const unlocked = progress.badges.filter((badge) => badge.unlocked);
-  // Lähimpänä avautumista olevat ensin
-  const locked = progress.badges
-    .filter((badge) => !badge.unlocked)
-    .sort((a, b) => b.progress / b.target - a.progress / a.target);
-  const groups = [
-    { title: "Unlocked", badges: unlocked },
-    { title: "Still to earn", badges: locked },
-  ];
+  const barColor = POOL_BALL_COLORS[progress.levelColor]?.base;
+  const unlockedCount = progress.badges.filter(
+    (badge) => badge.unlocked,
+  ).length;
 
   return (
     <section
       aria-label="Player level and achievements"
-      className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(16rem,0.8fr)_minmax(0,2fr)]"
+      className="mt-8 flex flex-col gap-8"
     >
       <div>
         <Card>
           <div
             aria-describedby="level-details"
-            className="group relative rounded-2xl p-8 outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="group relative flex flex-col gap-4 rounded-2xl p-6 outline-none focus-visible:ring-2 focus-visible:ring-sky-400 md:flex-row md:items-center md:gap-8"
             // biome-ignore lint/a11y/noNoninteractiveTabindex: tooltip opens on focus
             tabIndex={0}
           >
-            <div className="flex items-center gap-5">
-              <div
-                aria-label={`Level ${progress.level}`}
-                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-yellow-500 bg-yellow-950 text-3xl font-black text-yellow-200"
-                role="img"
-              >
-                {progress.level}
+            <div className="flex shrink-0 items-center gap-5">
+              <div aria-label={`Level ${progress.level}`} role="img">
+                <PoolBall
+                  color={progress.levelColor}
+                  number={progress.level}
+                  size="md"
+                  striped
+                />
               </div>
-              <h2 className="text-3xl font-bold text-neutral-100">
+              <h2 className="text-xl font-bold text-neutral-100 md:text-3xl">
                 {progress.levelTitle}
               </h2>
             </div>
             <div
               aria-label={`${progress.progressToNextLevel}% to next level`}
-              className="mt-6 h-3 overflow-hidden rounded-full bg-neutral-700"
+              className="h-4 shrink-0 overflow-hidden rounded-full bg-neutral-700 md:shrink md:grow"
               role="progressbar"
               aria-valuemax={100}
               aria-valuemin={0}
               aria-valuenow={progress.progressToNextLevel}
             >
               <div
-                className="h-full rounded-full bg-yellow-400"
-                style={{ width: `${progress.progressToNextLevel}%` }}
+                className="h-full rounded-full"
+                style={{
+                  width: `${progress.progressToNextLevel}%`,
+                  background: `repeating-linear-gradient(115deg, ${barColor} 0 18px, #f8fafc 18px 26px)`,
+                }}
+              />
+            </div>
+            <div className="hidden md:block">
+              <PoolBall
+                color={progress.nextLevelColor}
+                number={progress.level + 1}
+                size="sm"
+                striped
               />
             </div>
             <Tooltip id="level-details">
@@ -83,31 +91,21 @@ const Achievements = ({ stats, seasonTopTen, awardedBadgeIds }: Props) => {
       </div>
 
       <Card>
-        <div className="p-8">
-          <div className="flex items-center justify-between gap-4 text-3xl font-bold text-neutral-100">
+        <div className="p-4 md:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 text-xl font-bold text-neutral-100 md:text-3xl">
             <h2>Achievements</h2>
             <p
-              aria-label={`${unlocked.length} of ${progress.badges.length} unlocked`}
+              aria-label={`${unlockedCount} of ${progress.badges.length} unlocked`}
               className="tabular-nums"
             >
-              {unlocked.length} / {progress.badges.length}
+              {unlockedCount} / {progress.badges.length}
             </p>
           </div>
-          {groups.map(
-            ({ title, badges }) =>
-              badges.length > 0 && (
-                <div className="mt-8" key={title}>
-                  <h3 className="mb-4 text-xl font-semibold text-neutral-200">
-                    {title}
-                  </h3>
-                  <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-4 gap-y-8">
-                    {badges.map((badge) => (
-                      <BadgeItem badge={badge} key={badge.id} />
-                    ))}
-                  </ul>
-                </div>
-              ),
-          )}
+          <ul className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-2 gap-y-8 md:grid-cols-4 xl:grid-cols-8">
+            {progress.badgeTracks.map((track) => (
+              <BadgeTrackItem key={track.id} track={track} />
+            ))}
+          </ul>
         </div>
       </Card>
     </section>

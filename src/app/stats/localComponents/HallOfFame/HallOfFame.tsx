@@ -78,14 +78,9 @@ export const HallOfFame = async ({ ...props }: Props) => {
   });
 
   return (
-    <div
-      {...props}
-      className="grid h-full w-full grid-rows-[auto_minmax(0,_1fr)]  gap-8 px-12 py-16"
-    >
-      <h2 className="w-full text-center text-6xl font-bold uppercase text-neutral-100">
-        Hall of Fame
-      </h2>
-      <div className="flex w-full flex-col divide-y-2 divide-neutral-600 overflow-y-auto">
+    <div {...props} className="flex h-full w-full flex-col gap-2 p-6">
+      <h2 className="text-2xl font-bold text-neutral-100">Hall of Fame</h2>
+      <div className="flex min-h-0 grow flex-col divide-y divide-neutral-600">
         {hofPlayers.map((player) => {
           return (
             <HallOfFameStatRow
