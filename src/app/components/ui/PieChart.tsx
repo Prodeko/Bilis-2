@@ -1,11 +1,12 @@
 "use client";
 
 import type { ApexOptions } from "apexcharts";
-// import dynamic from 'next/dynamic'
-// const ApexCharts = dynamic(() => import('react-apexcharts'), { ssr: false })
-import ApexCharts from "react-apexcharts";
+import dynamic from "next/dynamic";
 
 import type { MutualGames, Player } from "@common/types";
+
+// ApexCharts needs the browser's window, so it can't be rendered on the server
+const ApexCharts = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 type Props = {
   currentPlayer: Player;

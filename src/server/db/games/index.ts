@@ -11,10 +11,14 @@ import {
   getSeasonGameCountForPlayer,
 } from "./derivatives";
 
-const getPlayerOrderedGames = async (playerId: number): Promise<GameModel[]> =>
+const getPlayerOrderedGames = async (
+  playerId: number,
+  gameType: CreateGameType["gameType"] = "8ball",
+): Promise<GameModel[]> =>
   GameModel.findAll({
     where: {
       [Op.or]: [{ winnerId: playerId }, { loserId: playerId }],
+      gameType,
     },
     order: [["createdAt", "ASC"]],
   });
@@ -33,15 +37,16 @@ const getLatestGames = async (
     ],
     limit: n,
     offset: offset * n,
-    where: season
-      ? {
-          seasonId: season.id,
-        }
-      : undefined,
+    where: {
+      gameType: "8ball",
+      ...(season ? { seasonId: season.id } : {}),
+    },
   });
 };
 
-const getGameCount = async (): Promise<number> => GameModel.count();
+const getGameCount = async (
+  gameType: CreateGameType["gameType"] = "8ball",
+): Promise<number> => GameModel.count({ where: { gameType } });
 
 const createGame = async (game: CreateGameType): Promise<GameModel> => {
   const playerInfo = await getPlayerInfoForNewGameOrThrow(game);
@@ -76,16 +81,16 @@ const getPlayerInfoForNewGameOrThrow = async (game: CreateGameType) => {
   const [winner, loser, winnerGames, loserGames] = await Promise.all([
     getPlayerById(winnerId),
     getPlayerById(loserId),
-    getGameCountForPlayer(winnerId),
-    getGameCountForPlayer(loserId),
+    getGameCountForPlayer(winnerId, game.gameType),
+    getGameCountForPlayer(loserId, game.gameType),
   ]);
 
   const currentSeason = await getCurrentSeason();
   const [winnerSeasonGames, loserSeasonGames] =
     currentSeason != null
       ? await Promise.all([
-          getSeasonGameCountForPlayer(winnerId, currentSeason.id),
-          getSeasonGameCountForPlayer(loserId, currentSeason.id),
+          getSeasonGameCountForPlayer(winnerId, currentSeason.id, game.gameType),
+          getSeasonGameCountForPlayer(loserId, currentSeason.id, game.gameType),
         ])
       : [null, null];
 
@@ -125,15 +130,31 @@ const calculateNewGameEffects = (
     currentSeason,
   } = playerInfo;
 
+  const gameType = gameInfo.gameType ?? "8ball";
+  const isNineBall = gameType === "9ball";
+  const winnerCurrentElo = isNineBall ? winner.nineBallElo : winner.elo;
+  const loserCurrentElo = isNineBall ? loser.nineBallElo : loser.elo;
+  const winnerCurrentSeasonElo = isNineBall
+    ? winner.nineBallSeasonElo
+    : winner.seasonElo;
+  const loserCurrentSeasonElo = isNineBall
+    ? loser.nineBallSeasonElo
+    : loser.seasonElo;
+  const winnerLatestSeasonId = isNineBall
+    ? winner.nineBallLatestSeasonId
+    : winner.latestSeasonId;
+  const loserLatestSeasonId = isNineBall
+    ? loser.nineBallLatestSeasonId
+    : loser.latestSeasonId;
   const [winnerEloChange, loserEloChange] = getScoreChange(
-    winner.elo,
+    winnerCurrentElo,
     winnerGames,
-    loser.elo,
+    loserCurrentElo,
     loserGames,
   );
 
-  const winnerEloAfter = winner.elo + winnerEloChange;
-  const loserEloAfter = loser.elo + loserEloChange;
+  const winnerEloAfter = winnerCurrentElo + winnerEloChange;
+  const loserEloAfter = loserCurrentElo + loserEloChange;
 
   let winnerSeasonEloAfter = null;
   let loserSeasonEloAfter = null;
@@ -141,9 +162,9 @@ const calculateNewGameEffects = (
   let loserSeasonElo = null;
   if (currentSeason != null) {
     winnerSeasonElo =
-      winner.latestSeasonId === currentSeason?.id ? winner.seasonElo : 400;
+      winnerLatestSeasonId === currentSeason?.id ? winnerCurrentSeasonElo : 400;
     loserSeasonElo =
-      loser.latestSeasonId === currentSeason?.id ? loser.seasonElo : 400;
+      loserLatestSeasonId === currentSeason?.id ? loserCurrentSeasonElo : 400;
 
     // TODO fix types: (winnerSeasonGames and loserSeasonGames are non-null when currentSeason is non-null)
     const [winnerEloChange, loserEloChange] = getScoreChange(
@@ -162,36 +183,36 @@ const calculateNewGameEffects = (
   // ------------------------
   const createdGameObject = {
     winnerId: gameInfo.winnerId,
-    winnerEloBefore: winner.elo,
+    winnerEloBefore: winnerCurrentElo,
     winnerEloAfter,
     winnerSeasonEloBefore: winnerSeasonElo,
     winnerSeasonEloAfter: winnerSeasonEloAfter,
 
     loserId: gameInfo.loserId,
-    loserEloBefore: loser.elo,
+    loserEloBefore: loserCurrentElo,
     loserEloAfter,
     loserSeasonEloBefore: loserSeasonElo,
     loserSeasonEloAfter: loserSeasonEloAfter,
 
     underTable: gameInfo.underTable,
     seasonId: currentSeason?.id ?? null,
+    ...(isNineBall ? { gameType } : {}),
   };
 
-  const winnerUpdateInfo = {
-    elo: winnerEloAfter,
-    latestSeasonId: currentSeason?.id ?? null,
-    seasonElo: winnerSeasonEloAfter,
-  };
-  const loserUpdateInfo = {
-    elo: loserEloAfter,
-    latestSeasonId: currentSeason?.id ?? null,
-    seasonElo: loserSeasonEloAfter,
-  };
+  const winnerUpdateInfo = isNineBall
+    ? { nineBallElo: winnerEloAfter, nineBallLatestSeasonId: currentSeason?.id ?? null, nineBallSeasonElo: winnerSeasonEloAfter }
+    : { elo: winnerEloAfter, latestSeasonId: currentSeason?.id ?? null, seasonElo: winnerSeasonEloAfter };
+  const loserUpdateInfo = isNineBall
+    ? { nineBallElo: loserEloAfter, nineBallLatestSeasonId: currentSeason?.id ?? null, nineBallSeasonElo: loserSeasonEloAfter }
+    : { elo: loserEloAfter, latestSeasonId: currentSeason?.id ?? null, seasonElo: loserSeasonEloAfter };
   return { createdGameObject, winnerUpdateInfo, loserUpdateInfo };
 };
 
-const removeLatestGame = async (): Promise<GameModel> => {
+const removeLatestGame = async (
+  gameType: CreateGameType["gameType"] = "8ball",
+): Promise<GameModel> => {
   const latest = await GameModel.findOne({
+    where: { gameType },
     order: [["createdAt", "DESC"]],
   });
 
@@ -200,6 +221,7 @@ const removeLatestGame = async (): Promise<GameModel> => {
       [Op.and]: [
         { winnerId: latest?.winnerId },
         { seasonId: { [Op.ne]: null } },
+        { gameType },
       ],
     },
     order: [["createdAt", "DESC"]],
@@ -208,6 +230,7 @@ const removeLatestGame = async (): Promise<GameModel> => {
   const loserLatest = await GameModel.findOne({
     where: {
       [Op.and]: [{ loserId: latest?.loserId }, { seasonId: { [Op.ne]: null } }],
+      gameType,
     },
     order: [["createdAt", "DESC"]],
   });
@@ -221,13 +244,21 @@ const removeLatestGame = async (): Promise<GameModel> => {
         id: latest.id,
       },
     }),
-    updatePlayerById(latest.winnerId, {
+    updatePlayerById(latest.winnerId, latest.gameType === "9ball" ? {
+      nineBallElo: latest.winnerEloBefore,
+      nineBallSeasonElo: latest.winnerSeasonEloBefore <= 0 ? 400 : latest.winnerSeasonEloBefore,
+      nineBallLatestSeasonId: winnerLatest?.seasonId ?? null,
+    } : {
       elo: latest.winnerEloBefore,
       seasonElo:
         latest.winnerSeasonEloBefore <= 0 ? 400 : latest.winnerSeasonEloBefore,
       latestSeasonId: winnerLatest?.seasonId ?? null,
     }),
-    updatePlayerById(latest.loserId, {
+    updatePlayerById(latest.loserId, latest.gameType === "9ball" ? {
+      nineBallElo: latest.loserEloBefore,
+      nineBallSeasonElo: latest.loserSeasonEloBefore,
+      nineBallLatestSeasonId: loserLatest?.seasonId ?? null,
+    } : {
       elo: latest.loserEloBefore,
       seasonElo: latest.loserSeasonEloBefore,
       latestSeasonId: loserLatest?.seasonId ?? null,

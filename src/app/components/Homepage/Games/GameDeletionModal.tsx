@@ -10,7 +10,8 @@ interface Props {
 
 export const GameDeletionModal = ({ games, setGames, closeModal }: Props) => {
   const handleRemove = async () => {
-    const res = await fetch("/api/game", {
+    const gameType = games[0]?.gameType ?? "8ball";
+    const res = await fetch(`/api/game?gameType=${gameType}`, {
       method: "DELETE",
     });
     const data = await res.json();

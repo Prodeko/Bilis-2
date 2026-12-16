@@ -15,6 +15,7 @@ const getHighestEloAllTimePlayer = async (): Promise<HofPlayer> => {
     `--sql
       SELECT winner_id, winner_elo_after
       FROM games
+      WHERE game_type = '8ball'
       ORDER BY winner_elo_after DESC
       LIMIT 1
     `,
@@ -48,12 +49,14 @@ const getHighestWinPercentage = async (): Promise<HofPlayer> => {
     WITH lost_games AS (
       SELECT loser_id, COUNT(*) as lost_games_count 
       FROM games 
+      WHERE game_type = '8ball'
       GROUP BY loser_id
     ),
 
     won_games AS (
       SELECT winner_id, COUNT(*) as won_games_count
       FROM games 
+      WHERE game_type = '8ball'
       GROUP BY winner_id
     )
 
@@ -97,10 +100,10 @@ const getHighestStreak = async (): Promise<HofPlayer> => {
       -- Temporary view of games table where the winning and losing sides are merged to one colum
       WITH transformed_data AS (
         SELECT id, winner_id as player_id, true AS is_winner
-        FROM games
+        FROM games WHERE game_type = '8ball'
         UNION
         SELECT id, loser_id as player_id, false AS is_winner
-        FROM games
+        FROM games WHERE game_type = '8ball'
       ),
 
       -- "Edge detection" of streaks: boundaries where a game is won and the previous game was lost
@@ -160,9 +163,11 @@ const getMostGamesPlayed = async (): Promise<HofPlayer> => {
     WITH game_participants AS (
       SELECT winner_id AS player_id, created_at
       FROM games
+      WHERE game_type = '8ball'
       UNION ALL
       SELECT loser_id AS player_id, created_at
       FROM games
+      WHERE game_type = '8ball'
     )
 
     SELECT player_id as id, count(player_id) as nof_played_games
@@ -197,7 +202,7 @@ const getMostUndertableWins = async (): Promise<HofPlayer> => {
     FROM players
     LEFT JOIN games
     ON players.id = games.winner_id
-    WHERE games.under_table = true
+    WHERE games.under_table = true AND games.game_type = '8ball'
     GROUP BY 1
     ORDER BY nof_undertable_games DESC
     LIMIT 1
@@ -227,9 +232,11 @@ const getMostPlayedGamesInOneDay = async (): Promise<HofPlayer> => {
     WITH game_participants AS (
       SELECT winner_id AS player_id, created_at
       FROM games
+      WHERE game_type = '8ball'
       UNION ALL
       SELECT loser_id AS player_id, created_at
       FROM games
+      WHERE game_type = '8ball'
     )
 
     SELECT 

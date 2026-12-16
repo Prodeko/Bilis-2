@@ -9,6 +9,7 @@ type Props = {
   setGames: Dispatch<SetStateAction<RecentGame[]>>;
   open: boolean;
   recentPlayers: Player[];
+  gameType?: "8ball" | "9ball";
 };
 
 export const AddGameButton = (props: Props) => {

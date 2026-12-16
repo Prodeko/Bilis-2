@@ -2,6 +2,106 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  /* Biljardipöydän verka, jossa hieno kuitukuvio ja valo pöydän keskellä */
+  .bg-felt {
+    background-color: #0d5f43;
+    background-image: radial-gradient(
+        ellipse at 50% 35%,
+        transparent 20%,
+        rgb(0 24 16 / 62%) 100%
+      ),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Pöydän reunat neonputkina */
+  .bg-neon {
+    background-color: #0d0820;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 288' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='g' x='-10%25' y='-30%25' width='120%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='none'%3E%3Cg filter='url(%23g)' stroke-width='9'%3E%3Crect x='9' y='9' width='1182' height='270' rx='30' stroke='%23ff2fa8'/%3E%3Crect x='21' y='21' width='1158' height='246' rx='20' stroke='%2322d3ee' stroke-opacity='.7'/%3E%3C/g%3E%3Crect x='9' y='9' width='1182' height='270' rx='30' stroke='%23ffb3de' stroke-width='3'/%3E%3Crect x='21' y='21' width='1158' height='246' rx='20' stroke='%23b5f4ff' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E"),
+      radial-gradient(
+        ellipse at 15% 100%,
+        rgb(255 47 168 / 35%),
+        transparent 55%
+      ),
+      radial-gradient(ellipse at 85% 0%, rgb(34 211 238 / 28%), transparent 55%);
+    background-size: 100% 100%;
+  }
+
+  .bg-space {
+    background-color: #070a1c;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' fill='white'%3E%3Ccircle cx='24' cy='40' r='1.6'/%3E%3Ccircle cx='118' cy='92' r='2.2'/%3E%3Ccircle cx='207' cy='31' r='1.5'/%3E%3Ccircle cx='266' cy='141' r='2'/%3E%3Ccircle cx='62' cy='188' r='1.7'/%3E%3Ccircle cx='171' cy='214' r='1.4'/%3E%3Ccircle cx='236' cy='268' r='2.3'/%3E%3Ccircle cx='95' cy='277' r='1.5'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='190' fill='%23b9c8ff' fill-opacity='.65'%3E%3Ccircle cx='17' cy='23' r='.9'/%3E%3Ccircle cx='71' cy='58' r='1'/%3E%3Ccircle cx='133' cy='19' r='.8'/%3E%3Ccircle cx='165' cy='97' r='1.1'/%3E%3Ccircle cx='38' cy='121' r='.8'/%3E%3Ccircle cx='104' cy='143' r='1'/%3E%3Ccircle cx='150' cy='171' r='.9'/%3E%3C/svg%3E"),
+      radial-gradient(
+        ellipse at 22% 30%,
+        rgb(124 58 237 / 50%),
+        transparent 55%
+      ),
+      radial-gradient(
+        ellipse at 80% 80%,
+        rgb(14 116 144 / 50%),
+        transparent 55%
+      );
+    background-size:
+      300px 300px,
+      190px 190px,
+      100% 100%,
+      100% 100%;
+  }
+
+  .nick-violet,
+  .nick-silver,
+  .nick-gold {
+    background-clip: text;
+    color: transparent;
+  }
+
+  .nick-violet {
+    background-image: linear-gradient(90deg, #b9a2ff, #f39bf0);
+  }
+
+  .nick-silver {
+    background-image: linear-gradient(180deg, #ffffff 25%, #9fb0c6 85%);
+  }
+
+  .nick-gold {
+    background-image: linear-gradient(
+      105deg,
+      #f2b93b 40%,
+      #fffbe0 50%,
+      #f2b93b 60%
+    );
+    background-position: 100% 0;
+    background-size: 300% 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bg-space {
+      animation: space-drift 60s linear infinite;
+    }
+
+    [data-animate="always"] .nick-gold,
+    [data-animate]:hover .nick-gold {
+      animation: nick-shine 3.5s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes space-drift {
+  to {
+    background-position:
+      -300px 0,
+      -190px 0,
+      0 0,
+      0 0;
+  }
+}
+
+@keyframes nick-shine {
+  to {
+    background-position: 0 0;
+  }
+}
+
 @layer base {
   input[type="number"]::-webkit-outer-spin-button,
   input[type="number"]::-webkit-inner-spin-button,

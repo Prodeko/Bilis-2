@@ -17,13 +17,39 @@ const player = withId.extend({
   emoji: z.string().emoji().nonempty(),
   motto: z.string(),
   elo,
+  nineBallElo: elo.optional(),
+  nineBallSeasonElo: elo.optional().nullable(),
+  nineBallLatestSeasonId: id.optional().nullable(),
   seasonElo: elo.optional().nullable(),
   latestSeasonId: id.optional().nullable(),
+  featuredBadgeId: z.string().nullable().optional(),
+  nicknameStyleId: z.string().nullable().optional(),
+  animatedEmojiId: z.string().nullable().optional(),
+  backgroundId: z.string().nullable().optional(),
 });
 type Player = z.infer<typeof player>;
 
-const newPlayer = player.omit({ id: true, elo: true });
+const newPlayer = player.omit({
+  id: true,
+  elo: true,
+  nineBallElo: true,
+  nineBallSeasonElo: true,
+  nineBallLatestSeasonId: true,
+  featuredBadgeId: true,
+  nicknameStyleId: true,
+  animatedEmojiId: true,
+  backgroundId: true,
+});
 type NewPlayer = z.infer<typeof newPlayer>;
+const playerUpdate = newPlayer
+  .partial()
+  .extend({
+    featuredBadgeId: z.string().nullable().optional(),
+    nicknameStyleId: z.string().nullable().optional(),
+    animatedEmojiId: z.string().nullable().optional(),
+    backgroundId: z.string().nullable().optional(),
+  });
+type PlayerUpdate = z.infer<typeof playerUpdate>;
 
 const winLossStats = z.object({
   wonGames: z.number().int().nonnegative(),
@@ -35,6 +61,9 @@ type WinLossStats = z.infer<typeof winLossStats>;
 
 const playerStats = winLossStats.extend({
   longestWinStreak: z.number().int().nonnegative(),
+  uniqueOpponents: z.number().int().nonnegative(),
+  mostGamesAgainstOneOpponent: z.number().int().nonnegative(),
+  mostWinsAgainstOneOpponent: z.number().int().nonnegative(),
   seasonal: winLossStats,
 });
 type PlayerStats = z.infer<typeof playerStats>;
@@ -60,14 +89,15 @@ const game = withId.extend({
   winnerSeasonalEloAfter: elo.nullable().optional(),
   loserSeasonalEloAfter: elo.nullable().optional(),
   underTable: z.boolean(),
+  gameType: z.enum(["8ball", "9ball"]).default("8ball"),
   seasonId: id.optional(),
 });
 type Game = z.infer<typeof game>;
 
 const recentGame = game.extend({
   formattedTimeString: z.string().datetime(),
-  winner: z.string(),
-  loser: z.string(),
+  winner: player,
+  loser: player,
 });
 type RecentGame = z.infer<typeof recentGame>;
 
@@ -98,6 +128,7 @@ const createGameType = z.object({
   winnerId: id,
   loserId: id,
   underTable: z.boolean().optional(),
+  gameType: z.enum(["8ball", "9ball"]).optional(),
 });
 type CreateGameType = z.infer<typeof createGameType>;
 
@@ -163,6 +194,7 @@ export type {
   WithId,
   Player,
   NewPlayer,
+  PlayerUpdate,
   Game,
   GameWithPlayers,
   NewGame,
@@ -188,6 +220,7 @@ export {
   withId,
   player,
   newPlayer,
+  playerUpdate,
   winLossStats,
   playerStats,
   playerWithStats,

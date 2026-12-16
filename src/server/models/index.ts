@@ -1,6 +1,9 @@
 import _Game from "./rawModels/Game";
+import PlayerBadge from "./rawModels/PlayerBadge";
 import Player from "./rawModels/Player";
 import Season from "./rawModels/Season";
+import Tournament from "./rawModels/Tournament";
+import TournamentMatch from "./rawModels/TournamentMatch";
 
 class Game extends _Game {
   declare winner?: Player;
@@ -62,4 +65,17 @@ Game.belongsTo(Season, {
   as: "season",
 });
 
-export { Player as PlayerModel, Game as GameModel, Season as SeasonModel };
+Tournament.hasMany(TournamentMatch, { as: "matches", foreignKey: "tournamentId" });
+TournamentMatch.belongsTo(Tournament, { foreignKey: "tournamentId", as: "tournament" });
+TournamentMatch.belongsTo(Player, { foreignKey: "playerOneId", as: "playerOne" });
+TournamentMatch.belongsTo(Player, { foreignKey: "playerTwoId", as: "playerTwo" });
+TournamentMatch.belongsTo(Player, { foreignKey: "winnerId", as: "winner" });
+
+export {
+  Player as PlayerModel,
+  Game as GameModel,
+  Season as SeasonModel,
+  PlayerBadge as PlayerBadgeModel,
+  Tournament as TournamentModel,
+  TournamentMatch as TournamentMatchModel,
+};

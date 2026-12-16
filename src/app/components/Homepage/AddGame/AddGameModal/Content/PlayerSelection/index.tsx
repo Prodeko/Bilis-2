@@ -11,6 +11,7 @@ interface Props {
   playerId: number | undefined;
   otherPlayerId: number | undefined;
   side: Side;
+  gameType: "8ball" | "9ball";
 }
 
 const titleStyles = cva("h-[10%] text-center text-5xl font-bold capitalize", {
@@ -22,7 +23,7 @@ const titleStyles = cva("h-[10%] text-center text-5xl font-bold capitalize", {
   },
 });
 
-export const PlayerSelection = ({ playerId, otherPlayerId, side }: Props) => {
+export const PlayerSelection = ({ playerId, otherPlayerId, side, gameType }: Props) => {
   const [parent, _enableAnimations] = useAutoAnimate<HTMLDivElement>({
     duration: 500,
   });
@@ -30,7 +31,7 @@ export const PlayerSelection = ({ playerId, otherPlayerId, side }: Props) => {
 
   useEffect(() => {
     const fetchAndSetPlayer = async () => {
-      const res = await fetch(`api/player/${playerId}`, {
+      const res = await fetch(`api/player/${playerId}?gameType=${gameType}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -52,7 +53,7 @@ export const PlayerSelection = ({ playerId, otherPlayerId, side }: Props) => {
       {playerId && player ? (
         <SelectedPlayer player={player} side={side} />
       ) : (
-        <ChoosePlayer filterId={otherPlayerId} side={side} />
+        <ChoosePlayer filterId={otherPlayerId} side={side} gameType={gameType} />
       )}
     </div>
   );

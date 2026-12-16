@@ -1,7 +1,7 @@
 "use client";
 
 import type { ApexOptions } from "apexcharts";
-import ApexCharts from "react-apexcharts";
+import dynamic from "next/dynamic";
 import { renderToString } from "react-dom/server";
 
 import { Tooltip } from "@ui/TimeSeriesChart/ToolTip";
@@ -10,6 +10,7 @@ import type { TimeSeriesGame } from "@common/types";
 
 // Reason, why to use dynamic import: https://github.com/apexcharts/react-apexcharts/issues/240
 // Check also: https://github.com/apexcharts/vue-apexcharts/issues/307
+const ApexCharts = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 type HeightOptions = "100%" | "75%" | "50%";
 type Props = {

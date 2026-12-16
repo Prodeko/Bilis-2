@@ -18,6 +18,7 @@ type ListProps = {
   onChoose: () => void;
   side: Side;
   playerSearchList: Player[];
+  gameType: "8ball" | "9ball";
 };
 
 const rowStyles = cva(
@@ -32,7 +33,7 @@ const rowStyles = cva(
   },
 );
 
-export const PlayerList = ({ playerSearchList, onChoose, side }: ListProps) => {
+export const PlayerList = ({ playerSearchList, onChoose, side, gameType }: ListProps) => {
   const [parent] = useAutoAnimate<HTMLDivElement>({ duration: 200 });
   const { seasonal } = useSeasonalMode();
   const hasPlayers = playerSearchList.length > 0;
@@ -67,7 +68,9 @@ export const PlayerList = ({ playerSearchList, onChoose, side }: ListProps) => {
             <span>
               {p.emoji} {p.firstName} {p.lastName}
             </span>
-            <span>{round(seasonal ? p.seasonElo ?? DEFAULT_ELO : p.elo)}</span>
+            <span>{round(gameType === "9ball"
+              ? seasonal ? p.nineBallSeasonElo ?? DEFAULT_ELO : p.nineBallElo ?? DEFAULT_ELO
+              : seasonal ? p.seasonElo ?? DEFAULT_ELO : p.elo)}</span>
           </button>
         ))
       ) : (

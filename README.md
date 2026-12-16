@@ -55,11 +55,61 @@ Listaa ajetut migraatiot.
 
 Listaa ajamattomat migraatiot.
 
+### Vesiviikon badgejen myöntäminen
+
+Turnauksen sijoitukset kirjataan pelaajan ID:llä, kun tulokset on tarkistettu:
+aja ensin tietokantamigraatio komennolla `yarn dev:migrate:up`.
+
+```bash
+yarn dev:badge:award 42 vesiviikko-first
+```
+
+Käytettävät badge-ID:t ovat `vesiviikko-first`, `vesiviikko-second` ja
+`vesiviikko-third`. Saman badgen myöntäminen uudelleen samalle pelaajalle ei
+tee duplikaattia.
+
+### Bädgit
+
+Bädgit ovat sarjoja, esimerkiksi Voitot. Jokainen sarja on yksi biljardipallo,
+jonka numero kertoo tason. Viimeinen taso on kasipallo. Sarjat ja tasot on
+määritelty tiedostossa `src/common/utils/achievements.ts`.
+
+Pelaaja voi valita profiilin muokkaussivulla yhden sarjan esille. Profiilissa
+näkyy aina sarjan nykyinen taso.
+
+### Palkinnot
+
+Bädgeistä avautuvat nikin värit, animoidut emojit ja profiilin taustat on
+määritelty tiedostossa `src/common/utils/rewards.ts`. Pelaaja valitsee ne
+profiilin muokkaussivulla.
+
+Animoidut emojit ovat Googlen
+[Noto Animated Emojeja](https://googlefonts.github.io/noto-emoji-animation/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Lisää uudet
+tiedostot myös listaan `public/emojis/ATTRIBUTION.txt`.
+
 ### Testidatan luominen
 
 #### `yarn dev:create-test-data`
 
 Generoi testidataa databaseen. Generoi 200 pelaajaa ja 20000 peliä.
+
+### 9-ball ja turnaukset
+
+Tietokantaan lisätään 9-ballin erillinen Elo sekä Vesiviikon single-elimination-
+turnausten taulut. Aja uusin migraatio ennen sovelluksen käynnistämistä:
+
+```bash
+yarn dev:migrate:up
+```
+
+9-ballin oma pelinäkymä löytyy osoitteesta `/9-ball`. Turnausbräketti löytyy
+osoitteesta `/tournaments`: luo tyhjä bräketti, lisää pelaajat paikkoihin, aloita
+turnaus ja kirjaa voittajat klikkaamalla.
+Ottelut kirjataan 9-ball-peleiksi, joten ne päivittyvät kyseisen pelimuodon
+Elohon, tuloksiin ja viimeisimpien pelien listaan. Valintajärjestys määrittää
+avauskierroksen otteluparit; tyhjät paikat ohitetaan automaattisina vapaina
+kierroksina.
 
 ## Debuggaus
 

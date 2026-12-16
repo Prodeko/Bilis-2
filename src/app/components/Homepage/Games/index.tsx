@@ -34,6 +34,7 @@ export const Games = ({ games, setGames, cardProps }: Props) => {
           intent="destructive"
           text={"Remove Latest"}
           RightIcon={FiTrash2}
+          disabled={games.length === 0}
           onClick={showModal}
         />
         {modalVisible && (

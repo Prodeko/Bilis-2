@@ -1,35 +1,30 @@
 import { Card } from "@ui/Card";
-import { ComingSoon } from "@ui/ComingSoon";
 
-// import { GameCountTracker } from "./localComponents/GameCountTracker/GameCountTracker";
 import { HallOfFame } from "./localComponents/HallOfFame/HallOfFame";
+import { TableActivity } from "./localComponents/TableActivity/TableActivity";
+import { WeeklyRisers } from "./localComponents/WeeklyRisers/WeeklyRisers";
 
 const StatsPage = async () => {
   return (
-    <div className="grid grid-cols-2 grid-rows-3 gap-8 p-12">
-      <Card
-        style={{
-          gridRow: "1 / -1",
-        }}
-      >
-        <HallOfFame />
-      </Card>
-      <Card
-        style={{
-          gridRow: "1 / 3",
-          gridColumn: "2 / -1",
-        }}
-      >
-        <ComingSoon />
-      </Card>
-      {/* <Card
-        style={{
-          gridRow: "3 / -1",
-          gridColumn: "2 / -1",
-        }}
-      >
-        <GameCountTracker />
-      </Card> */}
+    <div className="h-full overflow-y-auto p-8">
+      {/* Molemmat puolet täyttävät ruudun, mutta eivät veny isolla näytöllä */}
+      <div className="grid gap-6 lg:min-h-[min(100%,42rem)] lg:grid-cols-2">
+        <Card>
+          <HallOfFame />
+        </Card>
+        <div className="flex flex-col gap-6">
+          <div>
+            <Card>
+              <WeeklyRisers />
+            </Card>
+          </div>
+          <div className="grow">
+            <Card>
+              <TableActivity />
+            </Card>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

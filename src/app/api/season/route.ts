@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 
 import { newSeason } from "@common/types";
+import { clearExpiredSeasonRewards } from "@server/db/players";
 import { createSeason } from "@server/db/seasons";
 
 export async function POST(req: NextRequest) {
@@ -9,6 +10,7 @@ export async function POST(req: NextRequest) {
     const seasonData = await req.json();
     const parsedNewSeason = newSeason.parse(seasonData);
     const createdPlayer = await createSeason(parsedNewSeason);
+    await clearExpiredSeasonRewards();
     return NextResponse.json(createdPlayer);
   } catch (error) {
     if (error instanceof ZodError) {

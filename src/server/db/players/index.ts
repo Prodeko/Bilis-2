@@ -2,10 +2,15 @@ import { Op, QueryTypes, Sequelize } from "sequelize";
 
 import { type NewPlayer, type Player, newPlayer, player } from "@common/types";
 import { permutator } from "@common/utils/helperFunctions";
+import { REWARDS } from "@common/utils/rewards";
 import { PlayerModel } from "@server/models";
 import dbConf from "@server/utils/dbConf";
 
 import { getCurrentSeason } from "../seasons";
+
+const SEASON_REWARD_IDS = REWARDS.filter(
+  (reward) => reward.kind === "animatedEmojiId" && reward.onlyWhileUnlocked,
+).map((reward) => reward.id);
 
 const createPlayer = async (player: NewPlayer): Promise<PlayerModel> => {
   const parsedPlayer = newPlayer.parse(player);
@@ -52,17 +57,57 @@ const clearPlayersDEV = () =>
 const getPlayers = async (
   amount?: number,
   seasonal?: boolean,
+  gameType: "8ball" | "9ball" = "8ball",
 ): Promise<PlayerModel[]> => {
   const season = seasonal ? await getCurrentSeason() : null;
+  const ratingColumn = gameType === "9ball"
+    ? seasonal ? "nineBallSeasonElo" : "nineBallElo"
+    : seasonal ? "seasonElo" : "elo";
   return PlayerModel.findAll({
     limit: amount,
-    order: [[seasonal ? "seasonElo" : "elo", "DESC"]],
+    order: [[ratingColumn, "DESC"]],
     where: seasonal
-      ? {
-          latestSeasonId: season?.id,
-        }
+      ? gameType === "9ball"
+        ? { nineBallLatestSeasonId: season?.id }
+        : { latestSeasonId: season?.id }
       : undefined,
   });
+};
+
+const getSeasonTopTenIds = async (): Promise<number[]> => {
+  const season = await getCurrentSeason();
+  if (!season) return [];
+
+  const topPlayers = await PlayerModel.findAll({
+    attributes: ["id"],
+    where: { latestSeasonId: season.id },
+    order: [
+      ["seasonElo", "DESC"],
+      ["id", "ASC"],
+    ],
+    limit: 10,
+  });
+
+  return topPlayers.map((player) => player.id);
+};
+
+const isPlayerInSeasonTopTen = async (playerId: number): Promise<boolean> =>
+  (await getSeasonTopTenIds()).includes(playerId);
+
+// Top 10 -palkinto on käytössä vain niin kauan kuin pelaaja on listalla.
+// Kutsutaan aina, kun kauden järjestys voi muuttua.
+const clearExpiredSeasonRewards = async (): Promise<void> => {
+  const topTenIds = await getSeasonTopTenIds();
+  await PlayerModel.update(
+    { animatedEmojiId: null },
+    {
+      where: {
+        animatedEmojiId: SEASON_REWARD_IDS,
+        ...(topTenIds.length > 0 ? { id: { [Op.notIn]: topTenIds } } : {}),
+      },
+      silent: true,
+    },
+  );
 };
 
 const getLatestPlayers = async (
@@ -76,6 +121,7 @@ const getLatestPlayers = async (
         winner_id as player_id, 
         MAX(created_at) as last_game_time
       FROM games 
+      WHERE game_type = '8ball'
       GROUP BY winner_id
 
       UNION ALL
@@ -84,6 +130,7 @@ const getLatestPlayers = async (
         loser_id as player_id, 
         MAX(created_at) as last_game_time
       FROM games 
+      WHERE game_type = '8ball'
       GROUP BY loser_id
     ),
 
@@ -101,6 +148,9 @@ const getLatestPlayers = async (
       players.last_name as "lastName", 
       players.nickname,
       players.emoji,
+      players.nickname_style_id as "nicknameStyleId",
+      players.animated_emoji_id as "animatedEmojiId",
+      players.background_id as "backgroundId",
       players.motto,
       ${
         seasonal
@@ -166,12 +216,14 @@ const searchPlayers = async (
 };
 
 export {
+  clearExpiredSeasonRewards,
   clearPlayersDEV,
   createPlayer,
   getLatestPlayers,
   getPlayerById,
   getPlayers,
   getRandomPlayer,
+  isPlayerInSeasonTopTen,
   searchPlayers,
   updatePlayerById,
 };

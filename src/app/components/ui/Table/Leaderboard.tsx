@@ -1,7 +1,8 @@
 import { round } from "lodash";
 
+import { PlayerName } from "@ui/PlayerName";
+
 import type { Player, WithId } from "@common/types";
-import { formatFullName } from "@common/utils/helperFunctions";
 import { createColumnHelper } from "@tanstack/react-table";
 
 export interface LeaderboardPlayer extends WithId {
@@ -21,7 +22,7 @@ export const prepareLeaderboardData = (data: Player[]): LeaderboardPlayer[] => {
     position: `${index + 1}.`,
     fullName: (
       <span className="w-full truncate">
-        {formatFullName(row, true, row.nickname)}
+        <PlayerName animate={index < 3 ? "always" : "hover"} player={row} />
       </span>
     ),
     fargo: round(row.elo),

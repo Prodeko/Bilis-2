@@ -19,7 +19,7 @@ export const getPlayersWithStats = async () => {
       END as win_percentage
     FROM players
     LEFT JOIN games
-    ON players.id = games.winner_id OR players.id = games.loser_id
+    ON (players.id = games.winner_id OR players.id = games.loser_id) AND games.game_type = '8ball'
     GROUP BY 1,2,3,4,5
     ORDER BY elo DESC
   `,
