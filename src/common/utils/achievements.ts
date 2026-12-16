@@ -57,18 +57,19 @@ type BadgeMetric =
   | "games"
   | "wins"
   | "winStreak"
-  | "seasonTopTen"
+  | "seasonRank"
   | "uniqueOpponents"
   | "rivalryGames"
   | "rivalryWins"
-  | keyof ExtraAchievementStats
-  | "manual";
+  | keyof ExtraAchievementStats;
 
 interface BadgeDefinition {
   id: string;
   name: string;
   description: string;
   target: number;
+  // Sijoitus, jota ei voi laskea peleistä vaan joka myönnetään käsin
+  manualOnly?: boolean;
 }
 
 // Yksi pallo profiilissa. Pallo päivittyy, kun pelaaja saavuttaa uuden tason.
@@ -78,6 +79,8 @@ interface BadgeTrackDefinition {
   metric: BadgeMetric;
   // Mistä luvusta pelaaja aloittaa, oletuksena nollasta
   startValue?: number;
+  // Sijoituksissa pienempi luku on parempi
+  lowerIsBetter?: boolean;
   // Helpoimmasta vaikeimpaan
   tiers: BadgeDefinition[];
   // Mitä seuraavaan tasoon vielä tarvitaan
@@ -139,10 +142,10 @@ const BADGE_TRACKS: BadgeTrackDefinition[] = [
         target: 1000,
       },
       {
-        id: "two-thousand-games",
+        id: "fifteen-hundred-games",
         name: "Pöydän omistaja",
-        description: "Pelaa 2 000 peliä.",
-        target: 2000,
+        description: "Pelaa 1 500 peliä.",
+        target: 1500,
       },
     ],
   },
@@ -241,16 +244,40 @@ const BADGE_TRACKS: BadgeTrackDefinition[] = [
         target: 10,
       },
       {
+        id: "twenty-five-opponents",
+        name: "Seurapelaaja",
+        description: "Pelaa 25 eri vastustajaa vastaan.",
+        target: 25,
+      },
+      {
         id: "fifty-opponents",
         name: "Kaikkien kaveri",
         description: "Pelaa 50 eri vastustajaa vastaan.",
         target: 50,
       },
       {
+        id: "seventy-five-opponents",
+        name: "Verkostoituja",
+        description: "Pelaa 75 eri vastustajaa vastaan.",
+        target: 75,
+      },
+      {
         id: "hundred-opponents",
         name: "Pöydän tuntija",
         description: "Pelaa 100 eri vastustajaa vastaan.",
         target: 100,
+      },
+      {
+        id: "one-fifty-opponents",
+        name: "Koko killan tuttu",
+        description: "Pelaa 150 eri vastustajaa vastaan.",
+        target: 150,
+      },
+      {
+        id: "two-hundred-opponents",
+        name: "Elävä jäsenrekisteri",
+        description: "Pelaa 200 eri vastustajaa vastaan.",
+        target: 200,
       },
     ],
   },
@@ -548,75 +575,87 @@ const BADGE_TRACKS: BadgeTrackDefinition[] = [
     ],
   },
   {
-    id: "tournaments",
-    name: "Turnaukset",
-    metric: "tournamentWins",
-    describeNext: remaining("voitto", "voittoa"),
-    tiers: [
-      {
-        id: "first-tournament-win",
-        name: "Turnausvoittaja",
-        description: "Voita turnaus.",
-        target: 1,
-      },
-      {
-        id: "two-tournament-wins",
-        name: "Tuplamestari",
-        description: "Voita kaksi turnausta.",
-        target: 2,
-      },
-      {
-        id: "three-tournament-wins",
-        name: "Hattutemppu",
-        description: "Voita kolme turnausta.",
-        target: 3,
-      },
-      {
-        id: "five-tournament-wins",
-        name: "Dynastia",
-        description: "Voita viisi turnausta.",
-        target: 5,
-      },
-    ],
-  },
-  {
     id: "season",
     name: "Kausi",
-    metric: "seasonTopTen",
-    describeNext: () => "Nouse top 10:een",
+    metric: "seasonRank",
+    lowerIsBetter: true,
+    describeNext: (rank, { target }) =>
+      Number.isFinite(rank)
+        ? `Sija ${rank}, seuraava top ${target}`
+        : `Nouse top ${target}:een`,
     tiers: [
+      {
+        id: "seasonal-top-50",
+        name: "Kauden top 50",
+        description: "Nouse kuluvan kauden top 50 -sijoille.",
+        target: 50,
+      },
+      {
+        id: "seasonal-top-25",
+        name: "Kauden top 25",
+        description: "Nouse kuluvan kauden top 25 -sijoille.",
+        target: 25,
+      },
       {
         id: "seasonal-top-10",
         name: "Kauden top 10",
         description: "Nouse kuluvan kauden top 10 -sijoille.",
-        target: 1,
+        target: 10,
+      },
+      {
+        id: "seasonal-top-3",
+        name: "Kauden top 3",
+        description: "Nouse kuluvan kauden top 3 -sijoille.",
+        target: 3,
       },
     ],
   },
   {
-    id: "vesiviikko",
+    id: "tournaments",
     name: "Vesiviikko",
-    metric: "manual",
-    describeNext: (_value, next) =>
-      `Seuraava: ${next.name.replace("Vesiviikko ", "sija ")}`,
+    metric: "tournamentWins",
+    describeNext: (value, next) =>
+      next.manualOnly
+        ? `Seuraava: ${next.name.replace("Vesiviikko ", "sija ")}`
+        : remaining("voitto", "voittoa")(value, next),
     tiers: [
       {
         id: "vesiviikko-third",
         name: "Vesiviikko #3",
         description: "Sijoitu Vesiviikon bilisturnauksessa kolmanneksi.",
-        target: 1,
+        target: 0,
+        manualOnly: true,
       },
       {
         id: "vesiviikko-second",
         name: "Vesiviikko #2",
         description: "Sijoitu Vesiviikon bilisturnauksessa toiseksi.",
-        target: 1,
+        target: 0,
+        manualOnly: true,
       },
       {
         id: "vesiviikko-first",
         name: "Vesiviikko #1",
-        description: "Sijoitu Vesiviikon bilisturnauksessa ensimmäiseksi.",
+        description: "Voita Vesiviikon bilisturnaus.",
         target: 1,
+      },
+      {
+        id: "two-tournament-wins",
+        name: "Tuplamestari",
+        description: "Voita kaksi Vesiviikon bilisturnausta.",
+        target: 2,
+      },
+      {
+        id: "three-tournament-wins",
+        name: "Hattutemppu",
+        description: "Voita kolme Vesiviikon bilisturnausta.",
+        target: 3,
+      },
+      {
+        id: "five-tournament-wins",
+        name: "Dynastia",
+        description: "Voita viisi Vesiviikon bilisturnausta.",
+        target: 5,
       },
     ],
   },
@@ -697,7 +736,7 @@ const getLevelProgress = (xp: number) => {
 
 const getPlayerProgress = (
   stats: AchievementStats,
-  options: { seasonTopTen: boolean; awardedBadgeIds: string[] },
+  options: { seasonRank: number | null; awardedBadgeIds: string[] },
 ): PlayerProgress => {
   const xp = stats.totalGames * XP_PER_GAME + stats.wonGames * XP_PER_WIN;
   const levelProgress = getLevelProgress(xp);
@@ -705,7 +744,8 @@ const getPlayerProgress = (
     games: stats.totalGames,
     wins: stats.wonGames,
     winStreak: stats.longestWinStreak,
-    seasonTopTen: options.seasonTopTen ? 1 : 0,
+    // Ilman kausipelejä ei ole sijaa, eikä mikään taso täyty
+    seasonRank: options.seasonRank ?? Number.POSITIVE_INFINITY,
     uniqueOpponents: stats.uniqueOpponents,
     rivalryGames: stats.mostGamesAgainstOneOpponent,
     rivalryWins: stats.mostWinsAgainstOneOpponent,
@@ -715,8 +755,11 @@ const getPlayerProgress = (
     nineBallWins: stats.nineBallWins,
     mostGamesInDay: stats.mostGamesInDay,
     longestWeekStreak: stats.longestWeekStreak,
-    tournamentWins: stats.tournamentWins,
-    manual: 0,
+    // Käsin myönnetty ykkössija voi olla sama turnaus, joten sitä ei lasketa päälle
+    tournamentWins: Math.max(
+      stats.tournamentWins,
+      options.awardedBadgeIds.includes("vesiviikko-first") ? 1 : 0,
+    ),
   };
 
   const badgeTracks = BADGE_TRACKS.map(
@@ -727,16 +770,18 @@ const getPlayerProgress = (
       tiers,
       describeNext,
       startValue = 0,
+      lowerIsBetter = false,
     }): PlayerBadgeTrack => {
       const value = metrics[metric];
+      const isReached = (target: number) =>
+        lowerIsBetter ? value <= target : value >= target;
       const badges = tiers.map((tier) => ({
         ...tier,
         unlocked:
-          metric === "manual"
-            ? options.awardedBadgeIds.includes(tier.id)
-            : value >= tier.target,
+          options.awardedBadgeIds.includes(tier.id) ||
+          (!tier.manualOnly && isReached(tier.target)),
         remaining:
-          metric === "manual" || metric === "seasonTopTen"
+          tier.manualOnly || metric === "seasonRank"
             ? tier.description
             : describeNext(value, tier),
       }));
@@ -753,7 +798,7 @@ const getPlayerProgress = (
         next,
         nextText: next && describeNext(value, next),
         progressToNext:
-          next && next.target > start
+          next && next.target !== start && (current || !lowerIsBetter)
             ? Math.round(((value - start) / (next.target - start)) * 100)
             : 0,
         ball: getBallNumber(level, tiers.length),

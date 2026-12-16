@@ -9,12 +9,12 @@ import { BadgeTracks } from "./BadgeTracks";
 
 interface Props {
   stats: AchievementStats;
-  seasonTopTen: boolean;
+  seasonRank: number | null;
   awardedBadgeIds: string[];
 }
 
-const Achievements = ({ stats, seasonTopTen, awardedBadgeIds }: Props) => {
-  const progress = getPlayerProgress(stats, { seasonTopTen, awardedBadgeIds });
+const Achievements = ({ stats, seasonRank, awardedBadgeIds }: Props) => {
+  const progress = getPlayerProgress(stats, { seasonRank, awardedBadgeIds });
   const xpToNextLevel = progress.nextLevelXp - progress.xp;
   const barColor = POOL_BALL_COLORS[progress.levelColor]?.base;
 

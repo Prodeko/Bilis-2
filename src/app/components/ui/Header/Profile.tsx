@@ -33,7 +33,7 @@ const EditHint = ({ className }: { className: string }) => (
 );
 
 export const ProfileHeader = async ({ playerId, ...props }: Props) => {
-  const { player, stats, seasonTopTen, awardedBadgeIds } =
+  const { player, stats, seasonRank, awardedBadgeIds } =
     await getProfile(playerId);
   const { id, motto } = player;
   const editUrl = `/player/${id}/edit`;
@@ -41,7 +41,7 @@ export const ProfileHeader = async ({ playerId, ...props }: Props) => {
   // Näytetään aina sarjan nykyinen taso, vaikka valinta olisi tehty aiemmin
   const featuredTrack = player.featuredBadgeId
     ? findTrackByBadge(
-        getPlayerProgress(stats, { seasonTopTen, awardedBadgeIds }).badgeTracks,
+        getPlayerProgress(stats, { seasonRank, awardedBadgeIds }).badgeTracks,
         player.featuredBadgeId,
       )
     : undefined;

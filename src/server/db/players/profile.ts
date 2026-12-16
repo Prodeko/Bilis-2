@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { Player } from "@common/types";
 import { getPlayerGameData } from "@server/db/games/derivatives";
 
-import { getPlayerById, isPlayerInSeasonTopTen } from ".";
+import { getPlayerById, getSeasonRank } from ".";
 import { getExtraAchievementStats } from "./achievementStats";
 import { getAwardedBadgeIds } from "./badges";
 
@@ -17,13 +17,13 @@ export const getProfile = cache(async (playerId: number) => {
     player,
     { stats, timeSeries },
     extraStats,
-    seasonTopTen,
+    seasonRank,
     awardedBadgeIds,
   ] = await Promise.all([
     getPlayerById(playerId),
     getPlayerGameData(playerId),
     getExtraAchievementStats(playerId),
-    isPlayerInSeasonTopTen(playerId),
+    getSeasonRank(playerId),
     getAwardedBadgeIds(playerId),
   ]);
   if (!player) throw new Error(`Player with id ${playerId} not found`);
@@ -35,7 +35,7 @@ export const getProfile = cache(async (playerId: number) => {
     },
     stats: { ...stats, ...extraStats },
     timeSeries,
-    seasonTopTen,
+    seasonRank,
     awardedBadgeIds,
   };
 });

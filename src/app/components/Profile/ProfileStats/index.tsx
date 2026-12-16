@@ -26,7 +26,7 @@ const ProfileStats = async ({ playerId, ...props }: Props) => {
     player,
     stats: playerStats,
     timeSeries,
-    seasonTopTen,
+    seasonRank,
     awardedBadgeIds,
   } = await getProfile(playerId);
   const { elo } = player;
@@ -114,7 +114,7 @@ const ProfileStats = async ({ playerId, ...props }: Props) => {
       </div>
       <Achievements
         stats={playerStats}
-        seasonTopTen={seasonTopTen}
+        seasonRank={seasonRank}
         awardedBadgeIds={awardedBadgeIds}
       />
     </div>

@@ -20,16 +20,17 @@ const getTrack = (
   id: string,
   stats: Partial<typeof noStats> = {},
   awardedBadgeIds: string[] = [],
+  seasonRank: number | null = null,
 ) =>
   getPlayerProgress(
     { ...noStats, ...stats },
-    { seasonTopTen: false, awardedBadgeIds },
+    { seasonRank, awardedBadgeIds },
   ).badgeTracks.find((track) => track.id === id);
 
 describe("badge tracks", () => {
   test("badge ids are unique", () => {
     const ids = getPlayerProgress(noStats, {
-      seasonTopTen: false,
+      seasonRank: null,
       awardedBadgeIds: [],
     }).badges.map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -60,23 +61,26 @@ describe("badge tracks", () => {
   });
 
   test("the last level is the eight ball", () => {
-    expect(getTrack("games", { totalGames: 2100 })).toMatchObject({
-      current: { id: "two-thousand-games" },
+    expect(getTrack("games", { totalGames: 1500 })).toMatchObject({
+      current: { id: "fifteen-hundred-games" },
       next: null,
       nextText: null,
       ball: 8,
     });
   });
 
-  test("there is a track for every pool ball", () => {
+  test("every track fits the pool balls", () => {
     const { badges, badgeTracks } = getPlayerProgress(noStats, {
-      seasonTopTen: false,
+      seasonRank: null,
       awardedBadgeIds: [],
     });
-    expect(badgeTracks).toHaveLength(15);
+    expect(badgeTracks).toHaveLength(14);
     expect(badges.some(({ unlocked }) => unlocked)).toBe(false);
-    for (const { tiers } of badgeTracks) {
-      const targets = tiers.map(({ target }) => target);
+    for (const { id, tiers } of badgeTracks) {
+      // Kauden sijoituksissa pienempi on vaikeampi
+      const targets = tiers.map(({ target }) =>
+        id === "season" ? -target : target,
+      );
       expect(targets).toEqual([...targets].sort((a, b) => a - b));
       expect(tiers.length).toBeLessThanOrEqual(8);
     }
@@ -89,6 +93,7 @@ describe("badge tracks", () => {
     ["nine-ball", { nineBallWins: 1 }, "first-nine-ball-win"],
     ["marathon", { mostGamesInDay: 10 }, "ten-games-in-day"],
     ["week-streak", { longestWeekStreak: 4 }, "four-week-streak"],
+    ["opponents", { uniqueOpponents: 150 }, "one-fifty-opponents"],
     ["tournaments", { tournamentWins: 2 }, "two-tournament-wins"],
   ])("%s reads its own number", (id, stats, badgeId) => {
     expect(getTrack(id, stats)?.current?.id).toBe(badgeId);
@@ -106,13 +111,54 @@ describe("badge tracks", () => {
   });
 
   test("a better tournament placing counts without the lower ones", () => {
-    const track = getTrack("vesiviikko", {}, ["vesiviikko-second"]);
+    const track = getTrack("tournaments", {}, ["vesiviikko-second"]);
     expect(track).toMatchObject({
       current: { id: "vesiviikko-second" },
-      nextText: "Seuraava: sija #1",
+      nextText: "Vielä 1 voitto",
       ball: 2,
     });
     expect(track?.tiers[0]?.unlocked).toBe(false);
+  });
+
+  test("winning a tournament is the same as the awarded first place", () => {
+    const won = getTrack("tournaments", { tournamentWins: 1 });
+    const awarded = getTrack("tournaments", {}, ["vesiviikko-first"]);
+    expect(won).toMatchObject({
+      current: { id: "vesiviikko-first" },
+      nextText: "Vielä 1 voitto",
+    });
+    expect(awarded).toEqual(won);
+    expect(
+      getTrack("tournaments", { tournamentWins: 1 }, ["vesiviikko-first"]),
+    ).toEqual(won);
+  });
+
+  test.each([
+    [null, undefined, "Nouse top 50:een"],
+    [51, undefined, "Sija 51, seuraava top 50"],
+    [50, "seasonal-top-50", "Sija 50, seuraava top 25"],
+    [25, "seasonal-top-25", "Sija 25, seuraava top 10"],
+    [10, "seasonal-top-10", "Sija 10, seuraava top 3"],
+    [4, "seasonal-top-10", "Sija 4, seuraava top 3"],
+    [3, "seasonal-top-3", null],
+    [1, "seasonal-top-3", null],
+  ])("season rank %s", (rank, badgeId, nextText) => {
+    const track = getTrack("season", {}, [], rank);
+    expect(track?.current?.id).toBe(badgeId);
+    expect(track?.nextText).toBe(nextText);
+  });
+
+  test("season progress runs from the reached rank to the next one", () => {
+    expect(getTrack("season", {}, [], 40)?.progressToNext).toBe(40);
+    expect(getTrack("season", {}, [], 60)?.progressToNext).toBe(0);
+    expect(getTrack("season")?.progressToNext).toBe(0);
+  });
+
+  test("placings are not unlocked without an award", () => {
+    expect(getTrack("tournaments")).toMatchObject({
+      current: null,
+      nextText: "Seuraava: sija #3",
+    });
   });
 });
 
@@ -120,7 +166,7 @@ describe("player level", () => {
   const getLevel = (totalGames: number, wonGames: number) =>
     getPlayerProgress(
       { ...noStats, totalGames, wonGames },
-      { seasonTopTen: false, awardedBadgeIds: [] },
+      { seasonRank: null, awardedBadgeIds: [] },
     );
 
   test("starts from level 1", () => {
