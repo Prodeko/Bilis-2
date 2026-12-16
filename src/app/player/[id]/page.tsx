@@ -3,8 +3,10 @@ import ProfileLayout from "@components/Profile/ProfileLayout/";
 import ProfileStats from "@components/Profile/ProfileStats";
 import { ProfileHeader } from "@components/ui/Header/Profile";
 
-const PlayerPage = async ({ params }: { params: { id: number } }) => {
-  const id = Number(params.id);
+import { parsePlayerId } from "./parsePlayerId";
+
+const PlayerPage = async ({ params }: { params: { id: string } }) => {
+  const id = await parsePlayerId(params.id);
 
   return (
     <ProfileLayout>

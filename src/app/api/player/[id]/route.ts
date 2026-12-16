@@ -15,7 +15,8 @@ export async function GET(
   { params }: { params: { id: string } },
 ) {
   const id = idParser.parse(Number(params.id));
-  const gameType = req.nextUrl.searchParams.get("gameType") === "9ball" ? "9ball" : "8ball";
+  const gameType =
+    req.nextUrl.searchParams.get("gameType") === "9ball" ? "9ball" : "8ball";
   const [player, playerStats] = await Promise.all([
     getPlayerById(id),
     getPlayerStats(id, gameType),
@@ -39,7 +40,10 @@ export async function PUT(
   const id = idParser.parse(Number(params.id));
 
   const playerData = await req.json();
-  const parsedUpdate = playerUpdate.parse(playerData);
+  const parsed = playerUpdate.safeParse(playerData);
+  if (!parsed.success)
+    return NextResponse.json({ error: "Check the details" }, { status: 400 });
+  const parsedUpdate = parsed.data;
   const choiceKeys = ["featuredBadgeId", ...REWARD_KINDS] as const;
   if (choiceKeys.some((key) => parsedUpdate[key])) {
     const [currentPlayer, progress] = await Promise.all([
@@ -60,9 +64,7 @@ export async function PUT(
     if (error) return NextResponse.json({ error }, { status: 400 });
   }
 
-  const updatedPlayer = (
-    await updatePlayerById(id, parsedUpdate)
-  ).toJSON();
+  const updatedPlayer = (await updatePlayerById(id, parsedUpdate)).toJSON();
   const parsedUpdatedPlayer = playerParser.parse(updatedPlayer);
   return NextResponse.json(parsedUpdatedPlayer);
 }

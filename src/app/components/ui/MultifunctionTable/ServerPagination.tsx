@@ -20,8 +20,8 @@ import { Table } from "./Table";
 export interface PaginatedQueryParams {
   limit: number;
   page: number;
-  sortBy: string;
-  sortDirection: boolean;
+  sortBy?: string;
+  sortDirection?: "ASC" | "DESC";
   // biome-ignore lint/suspicious/noExplicitAny: <explanation>
   columnFilters: any[];
 }
@@ -45,7 +45,7 @@ export const TableWithServerPagination = <Schema extends object>({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [debouncedFilters, setDebouncedFilters] =
     useDebounce<ColumnFiltersState>([], 500);
-  const [pageCount, setPageCount] = useState(1);
+  const [pageCount, setPageCount] = useState(initialPageCount);
   const table = useReactTable({
     data,
     columns,
@@ -55,7 +55,11 @@ export const TableWithServerPagination = <Schema extends object>({
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    onColumnFiltersChange: setColumnFilters,
+    onColumnFiltersChange: (filters) => {
+      setColumnFilters(filters);
+      // Haun tulokset alkavat aina ensimmäiseltä sivulta
+      table.setPageIndex(0);
+    },
     //
     debugTable: true,
     state: {
@@ -67,7 +71,7 @@ export const TableWithServerPagination = <Schema extends object>({
         pageIndex: 0,
       },
     },
-    pageCount: initialPageCount,
+    pageCount,
   });
 
   const currentPaginationState = table.getState().pagination.pageIndex;
@@ -75,11 +79,13 @@ export const TableWithServerPagination = <Schema extends object>({
     currentPaginationState + 1,
   );
 
+  // Ilman valittua järjestystä palvelin palauttaa uusimmat ensin
+  const sorting = table.getState().sorting[0];
   const { data: fetchedData } = useFetchData({
     limit: 10,
     page: table.getState().pagination.pageIndex + 1,
-    sortBy: table.getState().sorting[0]?.id,
-    sortDirection: table.getState().sorting[0]?.desc ? "DESC" : "ASC",
+    sortBy: sorting?.id,
+    sortDirection: sorting && (sorting.desc ? "DESC" : "ASC"),
     columnFilters: debouncedFilters,
   });
 
@@ -90,9 +96,9 @@ export const TableWithServerPagination = <Schema extends object>({
   React.useEffect(() => {
     if (fetchedData) {
       setData(fetchedData.data);
-      table.setPageCount(fetchedData.pageCount);
+      setPageCount(fetchedData.pageCount);
     }
-  }, [fetchedData, table]);
+  }, [fetchedData]);
 
   return (
     <div className="grid grid-rows-[minmax(0_,1fr)_auto]">

@@ -71,10 +71,14 @@ const GAMES_IN_ONE_DAY_QUERY = `--sql
   SELECT 'gamesInOneDay' AS stat, player_id AS "playerId",
     SUM(games)::float AS value
   FROM (
-    SELECT winner_id AS player_id, created_at::date AS day, COUNT(*) AS games
+    SELECT winner_id AS player_id,
+      (created_at AT TIME ZONE 'Europe/Helsinki')::date AS day,
+      COUNT(*) AS games
     FROM games WHERE game_type = '8ball' GROUP BY 1, 2
     UNION ALL
-    SELECT loser_id, created_at::date, COUNT(*)
+    SELECT loser_id,
+      (created_at AT TIME ZONE 'Europe/Helsinki')::date,
+      COUNT(*)
     FROM games WHERE game_type = '8ball' GROUP BY 1, 2
   ) AS sides
   GROUP BY player_id, day

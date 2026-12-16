@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { FiPlus } from "react-icons/fi";
 
 import type { Tournament } from "@common/utils/bracket";
+import { useAutoRefresh } from "@hooks/useAutoRefresh";
 
 import { BracketView } from "./localComponents/BracketView";
 import { CreateBracket } from "./localComponents/CreateBracket";
@@ -28,7 +30,11 @@ interface Props {
 }
 
 export const TournamentsClient = ({ initialTournaments }: Props) => {
+  const router = useRouter();
   const [tournaments, setTournaments] = useState(initialTournaments);
+  useAutoRefresh();
+  // Muilla laitteilla tehdyt muutokset tulevat sivun päivityksen mukana
+  useEffect(() => setTournaments(initialTournaments), [initialTournaments]);
   // null = uuden bräketin luonti
   const [selectedId, setSelectedId] = useState<number | null>(
     initialTournaments[0]?.id ?? null,
@@ -52,6 +58,8 @@ export const TournamentsClient = ({ initialTournaments }: Props) => {
         return null;
       }
       setTournaments(data);
+      // Varmistaa, ettei samaan aikaan haettu vanha tieto jää näkyviin
+      router.refresh();
       return data as Tournament[];
     } catch {
       setError("Yhteys palvelimeen katkesi. Yritä uudelleen.");

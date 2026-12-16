@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { Op } from "sequelize";
 import { ZodError, z } from "zod";
 
+import { matchGameTime, matchPlayerName } from "@server/db/games/statsFilters";
 import { GameModel, PlayerModel } from "@server/models";
 
 // Assume GameModel corresponds to the new schema
@@ -9,10 +10,16 @@ import { GameModel, PlayerModel } from "@server/models";
 type OrderDirection = "ASC" | "DESC";
 
 const DEFAULT_GAME_LIMIT = 20;
+const MAX_GAME_LIMIT = 100;
 
 const querySchema = z.object({
-  limit: z.coerce.number().positive().default(DEFAULT_GAME_LIMIT),
-  page: z.coerce.number().positive().default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(MAX_GAME_LIMIT)
+    .default(DEFAULT_GAME_LIMIT),
+  page: z.coerce.number().int().positive().default(1),
   sortBy: z
     .enum([
       "id",
@@ -42,9 +49,12 @@ const querySchema = z.object({
   filterLoserSeasonEloMin: z.coerce.number().optional(),
   filterLoserSeasonEloMax: z.coerce.number().optional(),
   filterSeasonId: z.coerce.number().optional(),
-  filterCreatedAtMin: z.string().optional(), // assuming string representation of date/time
-  filterCreatedAtMax: z.string().optional(),
-  filterUnderTable: z.coerce.boolean().optional(),
+  filterTime: z.string().optional(),
+  // z.coerce.boolean tekisi myös tekstistä "false" arvon true
+  filterUnderTable: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
   filterWinnerName: z.string().optional(), // New filter for winner name
   filterLoserName: z.string().optional(), // New filter for loser name
 });
@@ -67,15 +77,14 @@ export async function GET(req: NextRequest) {
       filterLoserSeasonEloMin,
       filterLoserSeasonEloMax,
       filterSeasonId,
-      filterCreatedAtMin,
-      filterCreatedAtMax,
+      filterTime,
       filterUnderTable,
       filterWinnerName,
       filterLoserName,
     } = querySchema.parse(queryParams);
 
     // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-    const where: any = {};
+    const where: any = { gameType: "8ball" };
 
     if (filterId) where.id = filterId;
 
@@ -110,32 +119,15 @@ export async function GET(req: NextRequest) {
 
     if (filterSeasonId) where.seasonId = filterSeasonId;
 
-    if (filterCreatedAtMin || filterCreatedAtMax)
-      where.createdAt = {
-        [Op.between]: [
-          filterCreatedAtMin || "1970-01-01T00:00:00Z", // Earliest possible date
-          filterCreatedAtMax || new Date().toISOString(),
-        ],
-      };
-
     if (typeof filterUnderTable !== "undefined") {
       where.underTable = filterUnderTable;
     }
 
-    // Add filters for winner and loser names
-    if (filterWinnerName) {
-      where[Op.or] = [
-        { "$winner.first_name$": { [Op.iLike]: `%${filterWinnerName}%` } },
-        { "$winner.last_name$": { [Op.iLike]: `%${filterWinnerName}%` } },
-      ];
-    }
-
-    if (filterLoserName) {
-      where[Op.or] = [
-        { "$loser.first_name$": { [Op.iLike]: `%${filterLoserName}%` } },
-        { "$loser.last_name$": { [Op.iLike]: `%${filterLoserName}%` } },
-      ];
-    }
+    where[Op.and] = [
+      ...matchPlayerName("winner", filterWinnerName ?? ""),
+      ...matchPlayerName("loser", filterLoserName ?? ""),
+      ...(filterTime?.trim() ? [matchGameTime(filterTime)] : []),
+    ];
 
     // biome-ignore lint/suspicious/noExplicitAny: <explanation>
     let order: any[] = [];
@@ -155,7 +147,8 @@ export async function GET(req: NextRequest) {
     } else if (sortBy && sortBy !== "time") {
       order = [[sortBy, sortDirection || "DESC"]];
     }
-    order.push(["createdAt", sortDirection || "DESC"]);
+    const timeDirection = (sortBy === "time" && sortDirection) || "DESC";
+    order.push(["createdAt", timeDirection], ["id", timeDirection]);
 
     const result = await GameModel.scope("withTime").findAndCountAll({
       where,

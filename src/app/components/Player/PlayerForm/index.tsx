@@ -61,7 +61,9 @@ export const PlayerForm = () => {
     submitNewPlayer(playerData);
   };
 
-  const allFieldsValid = Object.values(playerData).every((v) => v !== "");
+  const allFieldsValid = Object.values(playerData).every(
+    (v) => v.trim() !== "",
+  );
   const isValid = allFieldsValid && emojiSelectorOpen === false;
 
   return (
