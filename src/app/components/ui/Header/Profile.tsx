@@ -8,12 +8,13 @@ import { PlayerEmoji } from "@ui/PlayerEmoji";
 import { PlayerName } from "@ui/PlayerName";
 import { PoolBall } from "@ui/PoolBall";
 
-import type { Player } from "@common/types";
-import { findTrackByBadge } from "@common/utils/achievements";
+import {
+  findTrackByBadge,
+  getPlayerProgress,
+} from "@common/utils/achievements";
 import { formatFullName } from "@common/utils/helperFunctions";
 import { ProfileBackground } from "@components/Profile/ProfileBackground";
-import { getPlayerById } from "@server/db/players";
-import { getPlayerProgressForId } from "@server/db/players/badges";
+import { getProfile } from "@server/db/players/profile";
 
 type HeaderProps = ComponentProps<"header">;
 
@@ -32,16 +33,15 @@ const EditHint = ({ className }: { className: string }) => (
 );
 
 export const ProfileHeader = async ({ playerId, ...props }: Props) => {
-  const player = (await getPlayerById(playerId).then((player) =>
-    player?.toJSON(),
-  )) as Player;
+  const { player, stats, seasonTopTen, awardedBadgeIds } =
+    await getProfile(playerId);
   const { id, motto } = player;
   const editUrl = `/player/${id}/edit`;
   const name = formatFullName(player, false, !!player.nickname);
   // Näytetään aina sarjan nykyinen taso, vaikka valinta olisi tehty aiemmin
   const featuredTrack = player.featuredBadgeId
     ? findTrackByBadge(
-        (await getPlayerProgressForId(playerId)).badgeTracks,
+        getPlayerProgress(stats, { seasonTopTen, awardedBadgeIds }).badgeTracks,
         player.featuredBadgeId,
       )
     : undefined;

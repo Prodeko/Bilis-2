@@ -2,7 +2,6 @@ import { Op, type Transaction } from "sequelize";
 
 import type {
   CreateGameType,
-  GameWithPlayers,
   MutualGames,
   PlayerStats,
   RecentGame,
@@ -19,13 +18,13 @@ import { GameModel, PlayerModel } from "@server/models";
 
 import { getLatestGames, getPlayerOrderedGames } from ".";
 
-const getPlayerStats = async (
-  playerId: number,
-  gameType: CreateGameType["gameType"] = "8ball",
-): Promise<PlayerStats> => {
-  const games = await getPlayerOrderedGames(playerId, gameType);
-  const currentSeason = await getCurrentSeason();
+type StatsGame = Pick<GameModel, "winnerId" | "loserId" | "seasonId">;
 
+const computePlayerStats = (
+  games: StatsGame[],
+  playerId: number,
+  currentSeasonId: number | undefined,
+): PlayerStats => {
   const wonGames = games.filter((game) => game.winnerId === playerId).length;
   const lostGames = games.filter((game) => game.loserId === playerId).length;
   const longestWinStreak = calculateLongestContinuousSequence(
@@ -55,10 +54,10 @@ const getPlayerStats = async (
   );
 
   const wonSeasonalGames = games
-    .filter((game) => game.seasonId === currentSeason?.id)
+    .filter((game) => game.seasonId === currentSeasonId)
     .filter((game) => game.winnerId === playerId).length;
   const lostSeasonalGames = games
-    .filter((game) => game.seasonId === currentSeason?.id)
+    .filter((game) => game.seasonId === currentSeasonId)
     .filter((game) => game.loserId === playerId).length;
 
   const seasonStats = computeWinLossStats(wonSeasonalGames, lostSeasonalGames);
@@ -71,6 +70,17 @@ const getPlayerStats = async (
     mostWinsAgainstOneOpponent,
     seasonal: seasonStats,
   };
+};
+
+const getPlayerStats = async (
+  playerId: number,
+  gameType: CreateGameType["gameType"] = "8ball",
+): Promise<PlayerStats> => {
+  const [games, currentSeason] = await Promise.all([
+    getPlayerOrderedGames(playerId, gameType),
+    getCurrentSeason(),
+  ]);
+  return computePlayerStats(games, playerId, currentSeason?.id);
 };
 
 const getGameCountForPlayer = async (
@@ -103,10 +113,28 @@ const getSeasonGameCountForPlayer = async (
     transaction,
   });
 
-const getPlayerDetailedGames = async (
+type GameWithNames = GameModel & {
+  winner: Pick<PlayerModel, "firstName" | "lastName">;
+  loser: Pick<PlayerModel, "firstName" | "lastName">;
+};
+
+/** Stats and chart data of a player's 8-ball games with one games query. */
+const getPlayerGameData = async (
   playerId: number,
-): Promise<TimeSeriesGame[]> => {
-  const games = await GameModel.findAll({
+): Promise<{ stats: PlayerStats; timeSeries: TimeSeriesGame[] }> => {
+  const [games, currentSeason] = await Promise.all([
+    getGamesWithNames(playerId),
+    getCurrentSeason(),
+  ]);
+  return {
+    stats: computePlayerStats(games, playerId, currentSeason?.id),
+    timeSeries: toTimeSeries(games, playerId),
+  };
+};
+
+// Pelkät nimet ja raw, koska täydet pelaajat joka pelissä tekivät tästä hitaan
+const getGamesWithNames = async (playerId: number): Promise<GameWithNames[]> =>
+  (await GameModel.findAll({
     where: {
       [Op.or]: [{ winnerId: playerId }, { loserId: playerId }],
       gameType: "8ball",
@@ -115,19 +143,24 @@ const getPlayerDetailedGames = async (
       {
         model: PlayerModel,
         as: "winner",
+        attributes: ["firstName", "lastName"],
       },
       {
         model: PlayerModel,
         as: "loser",
+        attributes: ["firstName", "lastName"],
       },
     ],
     order: [["createdAt", "ASC"]],
-  });
-  const jsonGames = games.map((game) => game.toJSON()) as GameWithPlayers[];
+    raw: true,
+    nest: true,
+  })) as unknown as GameWithNames[];
 
-  const createTimeSeriesGame = async (
-    game: GameWithPlayers,
-  ): Promise<TimeSeriesGame> => {
+const toTimeSeries = (
+  games: GameWithNames[],
+  playerId: number,
+): TimeSeriesGame[] => {
+  const createTimeSeriesGame = (game: GameWithNames): TimeSeriesGame => {
     const isWinner = game.winnerId === playerId;
     const currentElo = isWinner ? game.winnerEloAfter : game.loserEloAfter;
     const currentSeasonalElo = isWinner
@@ -158,10 +191,7 @@ const getPlayerDetailedGames = async (
     };
   };
 
-  const playedGames = await Promise.all(jsonGames.map(createTimeSeriesGame));
-  const gameData = [ZEROTH_GAME, ...playedGames];
-
-  return gameData;
+  return [ZEROTH_GAME, ...games.map(createTimeSeriesGame)];
 };
 
 const getMutualGamesCount = async (
@@ -259,7 +289,7 @@ export {
   getPlayerStats,
   getGameCountForPlayer,
   getSeasonGameCountForPlayer,
-  getPlayerDetailedGames,
+  getPlayerGameData,
   getMutualGamesCount,
   getRecentGames,
   getRecentGamesByType,

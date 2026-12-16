@@ -1,17 +1,16 @@
 import { max, round } from "lodash";
 import type { ComponentProps } from "react";
-import { FiCalendar, FiFolder, FiPlay, FiTarget, FiTrendingUp } from "react-icons/fi";
+import {
+  FiCalendar,
+  FiFolder,
+  FiPlay,
+  FiTarget,
+  FiTrendingUp,
+} from "react-icons/fi";
 
 import { DEFAULT_ELO } from "@common/utils/constants";
 import { formatIsoStringToDate } from "@common/utils/helperFunctions";
-import {
-  getPlayerDetailedGames,
-  getPlayerStats,
-} from "@server/db/games/derivatives";
-import { getPlayerById, isPlayerInSeasonTopTen } from "@server/db/players";
-import { getExtraAchievementStats } from "@server/db/players/achievementStats";
-import { getAwardedBadgeIds } from "@server/db/players/badges";
-import type { PlayerModel } from "@server/models";
+import { getProfile } from "@server/db/players/profile";
 
 import Achievements from "../Achievements";
 import ProfileStat from "./ProfileStat";
@@ -23,19 +22,15 @@ interface Props extends DivProps {
 }
 
 const ProfileStats = async ({ playerId, ...props }: Props) => {
-  const [player, playerStats, extraStats, gameData, seasonTopTen, awardedBadgeIds] =
-    await Promise.all([
-      getPlayerById(playerId).then((player) =>
-        player?.toJSON(),
-      ) as Promise<PlayerModel>,
-      getPlayerStats(playerId),
-      getExtraAchievementStats(playerId),
-      getPlayerDetailedGames(playerId),
-      isPlayerInSeasonTopTen(playerId),
-      getAwardedBadgeIds(playerId),
-    ]);
+  const {
+    player,
+    stats: playerStats,
+    timeSeries,
+    seasonTopTen,
+    awardedBadgeIds,
+  } = await getProfile(playerId);
   const { elo } = player;
-  const maxElo = max(gameData.map((g) => g.currentElo)) ?? elo;
+  const maxElo = max(timeSeries.map((g) => g.currentElo)) ?? elo;
   const winsValue = `${playerStats.wonGames.toString()} (${round(
     playerStats.winPercentage,
     2,
@@ -70,17 +65,32 @@ const ProfileStats = async ({ playerId, ...props }: Props) => {
           label="History"
           subStatistics={[
             { label: "ID", value: playerId.toString() },
-            { label: "Created", value: formatIsoStringToDate(player.createdAt) },
-            { label: "Updated", value: formatIsoStringToDate(player.updatedAt) },
+            {
+              label: "Created",
+              value: formatIsoStringToDate(player.createdAt),
+            },
+            {
+              label: "Updated",
+              value: formatIsoStringToDate(player.updatedAt),
+            },
           ]}
         />
         <ProfileStat
           Icon={FiTarget}
           label="Rivaliteetit"
           subStatistics={[
-            { label: "Eri vastustajia", value: playerStats.uniqueOpponents.toString() },
-            { label: "Eniten pelejä yhtä vastaan", value: playerStats.mostGamesAgainstOneOpponent.toString() },
-            { label: "Eniten voittoja yhtä vastaan", value: playerStats.mostWinsAgainstOneOpponent.toString() },
+            {
+              label: "Eri vastustajia",
+              value: playerStats.uniqueOpponents.toString(),
+            },
+            {
+              label: "Eniten pelejä yhtä vastaan",
+              value: playerStats.mostGamesAgainstOneOpponent.toString(),
+            },
+            {
+              label: "Eniten voittoja yhtä vastaan",
+              value: playerStats.mostWinsAgainstOneOpponent.toString(),
+            },
           ]}
         />
         <ProfileStat
@@ -103,7 +113,7 @@ const ProfileStats = async ({ playerId, ...props }: Props) => {
         />
       </div>
       <Achievements
-        stats={{ ...playerStats, ...extraStats }}
+        stats={playerStats}
         seasonTopTen={seasonTopTen}
         awardedBadgeIds={awardedBadgeIds}
       />
