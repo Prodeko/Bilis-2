@@ -30,10 +30,11 @@ beforeEach(async () => {
 });
 
 describe("remove latest game", () => {
-  test("calls GameModel.findOne with correct orderBy", async () => {
+  test("looks up the latest 8-ball game by default", async () => {
     await removeLatestGame();
 
-    expect(mockFindOne).toHaveBeenCalledWith({
+    expect(mockFindOne).toHaveBeenNthCalledWith(1, {
+      where: { gameType: "8ball" },
       order: [["createdAt", "DESC"]],
     });
   });
@@ -64,5 +65,38 @@ describe("remove latest game", () => {
         elo: LATEST_GAME.loserEloBefore,
       }),
     );
+  });
+
+  test("looks up the latest 9-ball game when asked to", async () => {
+    await removeLatestGame("9ball");
+
+    expect(mockFindOne).toHaveBeenNthCalledWith(1, {
+      where: { gameType: "9ball" },
+      order: [["createdAt", "DESC"]],
+    });
+  });
+
+  test("resets only the 9-ball elos when a 9-ball game is removed", async () => {
+    mockFindOne.mockReturnValueOnce({
+      ...LATEST_GAME,
+      gameType: "9ball",
+    } as typeof LATEST_GAME);
+
+    await removeLatestGame("9ball");
+
+    expect(mockUpdatePlayerById).toHaveBeenCalledTimes(2);
+    for (const [id, elo] of [
+      [LATEST_GAME.winnerId, LATEST_GAME.winnerEloBefore],
+      [LATEST_GAME.loserId, LATEST_GAME.loserEloBefore],
+    ]) {
+      expect(mockUpdatePlayerById).toHaveBeenCalledWith(
+        id,
+        expect.objectContaining({ nineBallElo: elo }),
+      );
+      expect(mockUpdatePlayerById).not.toHaveBeenCalledWith(
+        id,
+        expect.objectContaining({ elo: expect.anything() }),
+      );
+    }
   });
 });
