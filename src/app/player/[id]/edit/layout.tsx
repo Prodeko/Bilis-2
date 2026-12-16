@@ -1,20 +1,12 @@
 import type { ReactNode } from "react";
 
-import { PlayerLayoutOuter } from "@components/Player/PlayerLayout/Outer";
-import { PlayerHeader } from "@components/ui/Header/Player";
-
 interface Props {
   children: ReactNode;
 }
 
-const EditLayout = ({ children }: Props) => {
-  return (
-    <PlayerLayoutOuter>
-      <PlayerHeader />
-      {children}
-    </PlayerLayoutOuter>
-  );
-};
+const EditLayout = ({ children }: Props) => (
+  <div className="h-screen overflow-y-auto text-neutral-100">{children}</div>
+);
 
 export default EditLayout;
 

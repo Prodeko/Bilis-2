@@ -72,7 +72,8 @@ tee duplikaattia.
 
 Bädgit ovat sarjoja, esimerkiksi Voitot. Jokainen sarja on yksi biljardipallo,
 jonka numero kertoo tason. Viimeinen taso on kasipallo. Sarjat ja tasot on
-määritelty tiedostossa `src/common/utils/achievements.ts`.
+määritelty tiedostossa `src/common/utils/achievements.ts`. Luvut lasketaan
+tallennetuista peleistä ja turnauksista, joten vanhat pelit ovat mukana.
 
 Pelaaja voi valita profiilin muokkaussivulla yhden sarjan esille. Profiilissa
 näkyy aina sarjan nykyinen taso.
@@ -81,7 +82,9 @@ näkyy aina sarjan nykyinen taso.
 
 Bädgeistä avautuvat nikin värit, animoidut emojit ja profiilin taustat on
 määritelty tiedostossa `src/common/utils/rewards.ts`. Pelaaja valitsee ne
-profiilin muokkaussivulla.
+profiilin muokkaussivulla. Palkinto, jonka `badgeIds` on tyhjä, on kaikille auki.
+Taustakuvat ovat kansiossa `public/backgrounds`. Kuvien lähteet
+ja lisenssit ovat tiedostossa `public/backgrounds/ATTRIBUTION.txt`.
 
 Animoidut emojit ovat Googlen
 [Noto Animated Emojeja](https://googlefonts.github.io/noto-emoji-animation/)

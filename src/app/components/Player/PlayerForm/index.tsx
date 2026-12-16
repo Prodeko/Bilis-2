@@ -6,80 +6,25 @@ import { type MouseEvent, useState } from "react";
 import { HiUserAdd } from "react-icons/hi";
 
 import { TextButton } from "@ui/Buttons/TextButton";
-import { ChoiceChip, EmptyPreview } from "@ui/ChoiceChip";
-import { PlayerEmoji } from "@ui/PlayerEmoji";
-import { PoolBall } from "@ui/PoolBall";
 
-import {
-  type NewPlayer,
-  type Player,
-  player as playerParser,
-} from "@common/types";
-import {
-  type PlayerBadgeTrack,
-  findTrackByBadge,
-} from "@common/utils/achievements";
-import type { RewardChoices } from "@common/utils/rewards";
+import { type NewPlayer, player as playerParser } from "@common/types";
 import { Field } from "@components/Player/PlayerForm/Field";
-import { RewardPicker } from "@components/Player/PlayerForm/RewardPicker";
 
-type Props = {
-  player?: Player;
-  badgeTracks?: PlayerBadgeTrack[];
-};
-
-export const PlayerForm = ({ player, badgeTracks = [] }: Props) => {
-  const isUpdate = player !== undefined;
-  // Esille voi valita sarjoja, joista on jo jokin taso
-  const featurable = badgeTracks.flatMap((track) =>
-    track.current ? [{ ...track, current: track.current }] : [],
-  );
-  const unlockedBadgeIds = badgeTracks
-    .flatMap(({ tiers }) => tiers)
-    .filter((badge) => badge.unlocked)
-    .map((badge) => badge.id);
-
+export const PlayerForm = () => {
   const [playerData, setPlayerData] = useState<NewPlayer>({
-    firstName: player ? player.firstName : "",
-    lastName: player ? player.lastName : "",
-    nickname: player ? player.nickname : "",
-    motto: player ? player.motto : "",
-    emoji: player ? player.emoji : "",
+    firstName: "",
+    lastName: "",
+    nickname: "",
+    motto: "",
+    emoji: "",
   });
 
   const [emojiSelectorOpen, setEmojiSelectorOpen] = useState<boolean>(false);
   const [isButtonPressed, setButtonPressed] = useState(false);
-  const [featuredBadgeId, setFeaturedBadgeId] = useState<string | null>(
-    () =>
-      findTrackByBadge(badgeTracks, player?.featuredBadgeId ?? "")?.current
-        ?.id ?? null,
-  );
-
-  const savedRewards: RewardChoices = {
-    nicknameStyleId: player?.nicknameStyleId ?? null,
-    animatedEmojiId: player?.animatedEmojiId ?? null,
-    backgroundId: player?.backgroundId ?? null,
-  };
-  const [rewards, setRewards] = useState(savedRewards);
-
   const router = useRouter();
 
   const setPlayerKey = (key: keyof NewPlayer) => (val: unknown) => {
     setPlayerData((p) => ({ ...p, [key]: val }));
-  };
-
-  const updatePlayer = (id: number) => async (oldPlayer: NewPlayer) => {
-    const res = await fetch(`/api/player/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ ...oldPlayer, featuredBadgeId, ...rewards }),
-    });
-    const data = await res.json();
-    const updatedPlayer = playerParser.parse(data);
-    router.push(`/player/${updatedPlayer.id}`);
-    router.refresh();
   };
 
   const submitNewPlayer = async (newPlayer: NewPlayer) => {
@@ -105,8 +50,7 @@ export const PlayerForm = ({ player, badgeTracks = [] }: Props) => {
 
   const submit = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
-    const updateFunc = isUpdate ? updatePlayer(player.id) : submitNewPlayer;
-    updateFunc(playerData);
+    submitNewPlayer(playerData);
   };
 
   const allFieldsValid = Object.values(playerData).every((v) => v !== "");
@@ -146,7 +90,6 @@ export const PlayerForm = ({ player, badgeTracks = [] }: Props) => {
             <EmojiPicker
               onEmojiClick={(e) => {
                 setPlayerKey("emoji")(e.emoji);
-                setRewards((r) => ({ ...r, animatedEmojiId: null }));
                 setEmojiSelectorOpen(false);
               }}
               height={280}
@@ -161,68 +104,16 @@ export const PlayerForm = ({ player, badgeTracks = [] }: Props) => {
               onClick={() => setEmojiSelectorOpen(true)}
               className="flex h-64 w-64 cursor-pointer items-center justify-center rounded-[50%] bg-white text-7xl text-neutral-600 transition-all duration-200 hover:scale-105 hover:shadow-xl hover:ease-out"
             >
-              {playerData.emoji === "" ? (
-                "?"
-              ) : (
-                <PlayerEmoji
-                  player={{
-                    emoji: playerData.emoji,
-                    animatedEmojiId: rewards.animatedEmojiId,
-                  }}
-                />
-              )}
+              {playerData.emoji === "" ? "?" : playerData.emoji}
             </div>
           )}
         </div>
-        {isUpdate && (
-          <fieldset className="w-full">
-            <legend className="text-lg font-medium">Featured badge</legend>
-            {featurable.length === 0 && (
-              <p className="text-neutral-300">
-                Play games to unlock badges you can show on your profile.
-              </p>
-            )}
-            {featurable.length > 0 && (
-              <div className="mt-3 flex max-h-56 flex-wrap gap-3 overflow-y-auto p-1">
-                <ChoiceChip
-                  checked={featuredBadgeId === null}
-                  group="featured-badge"
-                  id="none"
-                  label="No badge"
-                  onSelect={() => setFeaturedBadgeId(null)}
-                  preview={<EmptyPreview />}
-                />
-                {featurable.map(({ id, ball, current }) => (
-                  <ChoiceChip
-                    checked={featuredBadgeId === current.id}
-                    group="featured-badge"
-                    id={id}
-                    key={id}
-                    label={current.name}
-                    onSelect={() => setFeaturedBadgeId(current.id)}
-                    preview={<PoolBall number={ball} size="sm" />}
-                  />
-                ))}
-              </div>
-            )}
-          </fieldset>
-        )}
-        {isUpdate && (
-          <RewardPicker
-            choices={rewards}
-            onChange={(kind, id) =>
-              setRewards((current) => ({ ...current, [kind]: id }))
-            }
-            saved={savedRewards}
-            unlockedBadgeIds={unlockedBadgeIds}
-          />
-        )}
         <TextButton
           buttonType="button"
           disabled={!isValid || isButtonPressed}
           onClick={submit}
           RightIcon={HiUserAdd}
-          text={isUpdate ? "Save changes" : "Create player"}
+          text="Create player"
           intent="primary"
         />
       </form>

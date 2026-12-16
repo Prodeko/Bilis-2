@@ -1,7 +1,8 @@
-dragon.webp, fire.webp, star.webp, trophy.webp:
+cheers.webp, crown.webp, dragon.webp, fire.webp, hundred.webp, party.webp,
+rainbow.webp, rocket.webp, skull.webp, star.webp, trophy.webp, unicorn.webp:
 Noto Animated Emoji, (c) Google, CC BY 4.0
 https://googlefonts.github.io/noto-emoji-animation/
 https://creativecommons.org/licenses/by/4.0/
 
-Muutokset: pienennetty 192 pikseliin; dragon ja star pysähtyvät hetkeksi
-animaation puolivälissä.
+Muutokset: pienennetty 192 pikseliin; osasta on poistettu joka toinen kuva;
+dragon, rainbow ja star pysähtyvät hetkeksi animaation puolivälissä.

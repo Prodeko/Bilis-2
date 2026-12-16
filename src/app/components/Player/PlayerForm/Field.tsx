@@ -18,7 +18,7 @@ export const Field = ({ value, setValue, placeholder, label }: FieldProps) => {
         value={value}
         type="text"
         onChange={handleChange}
-        className="peer rounded-md border-none px-5 py-3 text-neutral-700 transition-all duration-200 placeholder:text-neutral-400 focus:outline-2 focus:outline-primary-300 focus:ring-0"
+        className="peer w-full rounded-md border-none px-5 py-3 text-neutral-700 transition-all duration-200 placeholder:text-neutral-400 focus:outline-2 focus:outline-primary-300 focus:ring-0"
       />
       <label
         htmlFor={label}
