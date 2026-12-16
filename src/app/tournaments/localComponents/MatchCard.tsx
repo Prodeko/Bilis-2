@@ -149,7 +149,8 @@ export const MatchCard = ({
       <div className="divide-y divide-neutral-600">
         {SLOTS.map((slot) => (
           <div
-            className="first:[&>*]:rounded-t-xl last:[&>*]:rounded-b-xl"
+            className="group/name first:[&>*]:rounded-t-xl last:[&>*]:rounded-b-xl"
+            data-animate="hover"
             key={slot}
           >
             {renderSlot(slot)}
