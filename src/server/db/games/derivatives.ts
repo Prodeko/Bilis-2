@@ -1,12 +1,12 @@
-import { Op } from "sequelize";
+import { Op, type Transaction } from "sequelize";
 
 import type {
+  CreateGameType,
   GameWithPlayers,
   MutualGames,
   PlayerStats,
   RecentGame,
   TimeSeriesGame,
-  CreateGameType,
 } from "@common/types";
 import { DEFAULT_ELO, ZEROTH_GAME } from "@common/utils/constants";
 import {
@@ -76,18 +76,21 @@ const getPlayerStats = async (
 const getGameCountForPlayer = async (
   playerId: number,
   gameType: CreateGameType["gameType"] = "8ball",
+  transaction?: Transaction,
 ): Promise<number> =>
   GameModel.count({
     where: {
       [Op.or]: [{ winnerId: playerId }, { loserId: playerId }],
       gameType,
     },
+    transaction,
   });
 
 const getSeasonGameCountForPlayer = async (
   playerId: number,
   seasonId: number,
   gameType: CreateGameType["gameType"] = "8ball",
+  transaction?: Transaction,
 ): Promise<number> =>
   GameModel.count({
     where: {
@@ -97,6 +100,7 @@ const getSeasonGameCountForPlayer = async (
         { gameType },
       ],
     },
+    transaction,
   });
 
 const getPlayerDetailedGames = async (

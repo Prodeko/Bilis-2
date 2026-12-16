@@ -160,14 +160,17 @@ const recordWinner = (
       match.winnerId = winnerId;
       await saveSettledBracket(tournament, matches, transaction);
       // Viimeisenä: jos pelin tallennus epäonnistuu, kaavio palautuu
-      await createGame({
-        winnerId,
-        loserId: (winnerId === playerOneId
-          ? playerTwoId
-          : playerOneId) as number,
-        gameType: "9ball",
-        underTable: false,
-      });
+      await createGame(
+        {
+          winnerId,
+          loserId: (winnerId === playerOneId
+            ? playerTwoId
+            : playerOneId) as number,
+          gameType: "9ball",
+          underTable: false,
+        },
+        transaction,
+      );
     },
   );
 

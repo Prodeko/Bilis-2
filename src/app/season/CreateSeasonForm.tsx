@@ -2,11 +2,15 @@
 
 import { useState } from "react";
 
+import { ADMIN_PASSWORD_HEADER } from "@common/utils/constants";
+
 interface Props {
   id?: number;
+  password: string;
 }
 
-export const CreateSeasonForm = ({ id }: Props) => {
+export const CreateSeasonForm = ({ id, password }: Props) => {
+  const headers = { [ADMIN_PASSWORD_HEADER]: encodeURIComponent(password) };
   const [message, setMessage] = useState("");
   const handleUpdate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -18,6 +22,7 @@ export const CreateSeasonForm = ({ id }: Props) => {
     };
     fetch(`/api/season/${id}`, {
       method: "PUT",
+      headers,
       body: JSON.stringify(seasonData),
     }).then(async (res) => {
       if (res.ok) {
@@ -39,6 +44,7 @@ export const CreateSeasonForm = ({ id }: Props) => {
     };
     fetch("/api/season", {
       method: "POST",
+      headers,
       body: JSON.stringify(seasonData),
     }).then(async (res) => {
       if (res.ok) {

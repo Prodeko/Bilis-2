@@ -15,7 +15,7 @@ import {
 } from "@state/Modal";
 
 type ListProps = {
-  onChoose: () => void;
+  onChoose: (playerId: number) => void;
   side: Side;
   players: Player[];
   gameType: "8ball" | "9ball";
@@ -33,7 +33,12 @@ const rowStyles = cva(
   },
 );
 
-export const QueuePlayers = ({ onChoose, side, players, gameType }: ListProps) => {
+export const QueuePlayers = ({
+  onChoose,
+  side,
+  players,
+  gameType,
+}: ListProps) => {
   const [parent] = useAutoAnimate<HTMLDivElement>({
     duration: 200,
   });
@@ -61,8 +66,7 @@ export const QueuePlayers = ({ onChoose, side, players, gameType }: ListProps) =
             id={isSelected(i) ? SmoothScrollId.Addgame : ""}
             className={rowStyles({ selected: isSelected(i) })}
             key={p.id}
-            onClick={onChoose}
-            onKeyUp={onChoose}
+            onClick={() => onChoose(p.id)}
             onMouseEnter={onHover(i)}
             onMouseLeave={onHover(i)}
             tabIndex={0}
@@ -71,9 +75,17 @@ export const QueuePlayers = ({ onChoose, side, players, gameType }: ListProps) =
             <span>
               {p.emoji} {p.firstName} {p.lastName}
             </span>
-            <span>{round(gameType === "9ball"
-              ? seasonal ? p.nineBallSeasonElo ?? DEFAULT_ELO : p.nineBallElo ?? DEFAULT_ELO
-              : seasonal ? p.seasonElo ?? DEFAULT_ELO : p.elo)}</span>
+            <span>
+              {round(
+                gameType === "9ball"
+                  ? seasonal
+                    ? p.nineBallSeasonElo ?? DEFAULT_ELO
+                    : p.nineBallElo ?? DEFAULT_ELO
+                  : seasonal
+                    ? p.seasonElo ?? DEFAULT_ELO
+                    : p.elo,
+              )}
+            </span>
           </button>
         ))
       ) : (

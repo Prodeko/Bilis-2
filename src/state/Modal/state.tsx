@@ -10,7 +10,7 @@ import {
 
 import type { Player } from "@common/types";
 
-import type { Action, State } from "./reducer";
+import { type Action, type State, syncRecentPlayers } from "./reducer";
 
 const initialState: State = {
   playerSearchLists: {
@@ -49,6 +49,11 @@ export const ModalProvider = ({
     },
     recentPlayers,
   });
+
+  // the server sends fresh players when the page is refreshed
+  useEffect(() => {
+    dispatch(syncRecentPlayers(recentPlayers));
+  }, [recentPlayers]);
 
   // keep the focus state and the focused input in sync
   useEffect(() => {

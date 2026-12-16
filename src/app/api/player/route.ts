@@ -2,7 +2,11 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { newPlayer, player } from "@common/types";
-import { createPlayer, searchPlayers } from "@server/db/players";
+import {
+  PlayerExistsError,
+  createPlayer,
+  searchPlayers,
+} from "@server/db/players";
 
 export async function GET(req: NextRequest) {
   const limit = 20;
@@ -21,8 +25,12 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const playerData = await req.json();
   const parsedNewPlayer = newPlayer.parse(playerData);
-  const createdPlayer = await createPlayer(parsedNewPlayer);
-  return NextResponse.json(createdPlayer);
+  try {
+    return NextResponse.json(await createPlayer(parsedNewPlayer));
+  } catch (error) {
+    if (!(error instanceof PlayerExistsError)) throw error;
+    return NextResponse.json({ error: error.message }, { status: 409 });
+  }
 }
 
 export const dynamic = "force-dynamic";

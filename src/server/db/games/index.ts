@@ -1,15 +1,22 @@
-import { Op } from "sequelize";
+import { Op, type Order, type Transaction } from "sequelize";
 
 import type { CreateGameType, Season } from "@common/types";
 import { getScoreChange } from "@common/utils/gameStats";
 import { getPlayerById, updatePlayerById } from "@server/db/players";
 import { GameModel, PlayerModel } from "@server/models";
 
+import { withLock } from "../lock";
 import { getCurrentSeason } from "../seasons";
 import {
   getGameCountForPlayer,
   getSeasonGameCountForPlayer,
 } from "./derivatives";
+
+// Id ratkaisee, jos kahdella pelillä on sama aika
+const NEWEST_FIRST: Order = [
+  ["createdAt", "DESC"],
+  ["id", "DESC"],
+];
 
 const getPlayerOrderedGames = async (
   playerId: number,
@@ -29,6 +36,7 @@ const getLatestGames = async (
   seasonal = false,
 ): Promise<GameModel[]> => {
   const season = seasonal && (await getCurrentSeason());
+  if (seasonal && !season) return [];
   return GameModel.scope("withTime").findAll({
     order: [["createdAt", "DESC"]],
     include: [
@@ -48,62 +56,71 @@ const getGameCount = async (
   gameType: CreateGameType["gameType"] = "8ball",
 ): Promise<number> => GameModel.count({ where: { gameType } });
 
-const createGame = async (game: CreateGameType): Promise<GameModel> => {
-  const playerInfo = await getPlayerInfoForNewGameOrThrow(game);
+const createGame = (
+  game: CreateGameType,
+  outerTransaction?: Transaction,
+): Promise<GameModel> =>
+  withLock(
+    "ratings",
+    async (transaction) => {
+      const playerInfo = await getPlayerInfoForNewGameOrThrow(
+        game,
+        transaction,
+      );
+      const effects = calculateNewGameEffects(game, playerInfo);
 
-  const effects = calculateNewGameEffects(game, playerInfo);
+      const createdGame = await GameModel.scope("withTime").create(
+        effects.createdGameObject,
+        {
+          include: [
+            { model: PlayerModel, as: "winner" },
+            { model: PlayerModel, as: "loser" },
+          ],
+          transaction,
+        },
+      );
+      await updatePlayerById(
+        game.winnerId,
+        effects.winnerUpdateInfo,
+        transaction,
+      );
+      await updatePlayerById(
+        game.loserId,
+        effects.loserUpdateInfo,
+        transaction,
+      );
 
-  const createdGame = await GameModel.scope("withTime").create(
-    effects.createdGameObject,
-    {
-      include: [
-        { model: PlayerModel, as: "winner" },
-        { model: PlayerModel, as: "loser" },
-      ],
+      return createdGame;
     },
+    outerTransaction,
   );
 
-  await Promise.all([
-    updatePlayerById(effects.createdGameObject.winnerId, {
-      ...effects.winnerUpdateInfo,
-    }),
-    updatePlayerById(effects.createdGameObject.loserId, {
-      ...effects.loserUpdateInfo,
-    }),
-  ]);
+const getPlayerInfoForNewGameOrThrow = async (
+  { winnerId, loserId, gameType }: CreateGameType,
+  transaction: Transaction,
+) => {
+  const winner = await getPlayerById(winnerId, transaction);
+  const loser = await getPlayerById(loserId, transaction);
+  if (!winner) throw Error(`Player with id ${winnerId} not found`);
+  if (!loser) throw Error(`Player with id ${loserId} not found`);
 
-  return createdGame;
-};
-
-const getPlayerInfoForNewGameOrThrow = async (game: CreateGameType) => {
-  const { winnerId, loserId } = game;
-
-  const [winner, loser, winnerGames, loserGames] = await Promise.all([
-    getPlayerById(winnerId),
-    getPlayerById(loserId),
-    getGameCountForPlayer(winnerId, game.gameType),
-    getGameCountForPlayer(loserId, game.gameType),
-  ]);
-
-  const currentSeason = await getCurrentSeason();
-  const [winnerSeasonGames, loserSeasonGames] =
-    currentSeason != null
-      ? await Promise.all([
-          getSeasonGameCountForPlayer(winnerId, currentSeason.id, game.gameType),
-          getSeasonGameCountForPlayer(loserId, currentSeason.id, game.gameType),
-        ])
-      : [null, null];
-
-  if (!winner) throw Error(`Player with id ${game.winnerId} not found`);
-  if (!loser) throw Error(`Player with id ${game.loserId} not found`);
+  const currentSeason = await getCurrentSeason(transaction);
+  const countSeasonGames = async (playerId: number) =>
+    currentSeason &&
+    getSeasonGameCountForPlayer(
+      playerId,
+      currentSeason.id,
+      gameType,
+      transaction,
+    );
 
   return {
     winner,
     loser,
-    winnerGames,
-    winnerSeasonGames,
-    loserGames,
-    loserSeasonGames,
+    winnerGames: await getGameCountForPlayer(winnerId, gameType, transaction),
+    loserGames: await getGameCountForPlayer(loserId, gameType, transaction),
+    winnerSeasonGames: await countSeasonGames(winnerId),
+    loserSeasonGames: await countSeasonGames(loserId),
     currentSeason,
   };
 };
@@ -200,73 +217,102 @@ const calculateNewGameEffects = (
   };
 
   const winnerUpdateInfo = isNineBall
-    ? { nineBallElo: winnerEloAfter, nineBallLatestSeasonId: currentSeason?.id ?? null, nineBallSeasonElo: winnerSeasonEloAfter }
-    : { elo: winnerEloAfter, latestSeasonId: currentSeason?.id ?? null, seasonElo: winnerSeasonEloAfter };
+    ? {
+        nineBallElo: winnerEloAfter,
+        nineBallLatestSeasonId: currentSeason?.id ?? null,
+        nineBallSeasonElo: winnerSeasonEloAfter,
+      }
+    : {
+        elo: winnerEloAfter,
+        latestSeasonId: currentSeason?.id ?? null,
+        seasonElo: winnerSeasonEloAfter,
+      };
   const loserUpdateInfo = isNineBall
-    ? { nineBallElo: loserEloAfter, nineBallLatestSeasonId: currentSeason?.id ?? null, nineBallSeasonElo: loserSeasonEloAfter }
-    : { elo: loserEloAfter, latestSeasonId: currentSeason?.id ?? null, seasonElo: loserSeasonEloAfter };
+    ? {
+        nineBallElo: loserEloAfter,
+        nineBallLatestSeasonId: currentSeason?.id ?? null,
+        nineBallSeasonElo: loserSeasonEloAfter,
+      }
+    : {
+        elo: loserEloAfter,
+        latestSeasonId: currentSeason?.id ?? null,
+        seasonElo: loserSeasonEloAfter,
+      };
   return { createdGameObject, winnerUpdateInfo, loserUpdateInfo };
 };
 
-const removeLatestGame = async (
-  gameType: CreateGameType["gameType"] = "8ball",
-): Promise<GameModel> => {
-  const latest = await GameModel.findOne({
-    where: { gameType },
-    order: [["createdAt", "DESC"]],
-  });
+/** The game to remove is no longer the latest one. */
+export class NotLatestGameError extends Error {}
 
-  const winnerLatest = await GameModel.findOne({
+// Pelaajan kausitiedot sellaisina kuin hänen viimeisin pelinsä ne jätti
+const getSeasonStateFromGames = async (
+  playerId: number,
+  gameType: "8ball" | "9ball",
+  transaction: Transaction,
+) => {
+  const game = await GameModel.findOne({
     where: {
-      [Op.and]: [
-        { winnerId: latest?.winnerId },
-        { seasonId: { [Op.ne]: null } },
-        { gameType },
-      ],
-    },
-    order: [["createdAt", "DESC"]],
-  });
-
-  const loserLatest = await GameModel.findOne({
-    where: {
-      [Op.and]: [{ loserId: latest?.loserId }, { seasonId: { [Op.ne]: null } }],
+      [Op.or]: [{ winnerId: playerId }, { loserId: playerId }],
       gameType,
     },
-    order: [["createdAt", "DESC"]],
+    order: NEWEST_FIRST,
+    transaction,
   });
-
-  if (!latest) throw Error("No games in database");
-
-  // Delete the game and remove update player players' elos
-  await Promise.all([
-    GameModel.destroy({
-      where: {
-        id: latest.id,
-      },
-    }),
-    updatePlayerById(latest.winnerId, latest.gameType === "9ball" ? {
-      nineBallElo: latest.winnerEloBefore,
-      nineBallSeasonElo: latest.winnerSeasonEloBefore <= 0 ? 400 : latest.winnerSeasonEloBefore,
-      nineBallLatestSeasonId: winnerLatest?.seasonId ?? null,
-    } : {
-      elo: latest.winnerEloBefore,
-      seasonElo:
-        latest.winnerSeasonEloBefore <= 0 ? 400 : latest.winnerSeasonEloBefore,
-      latestSeasonId: winnerLatest?.seasonId ?? null,
-    }),
-    updatePlayerById(latest.loserId, latest.gameType === "9ball" ? {
-      nineBallElo: latest.loserEloBefore,
-      nineBallSeasonElo: latest.loserSeasonEloBefore,
-      nineBallLatestSeasonId: loserLatest?.seasonId ?? null,
-    } : {
-      elo: latest.loserEloBefore,
-      seasonElo: latest.loserSeasonEloBefore,
-      latestSeasonId: loserLatest?.seasonId ?? null,
-    }),
-  ]);
-
-  return latest;
+  if (!game) return { seasonId: null, seasonElo: null };
+  return {
+    seasonId: game.seasonId,
+    seasonElo:
+      game.winnerId === playerId
+        ? game.winnerSeasonEloAfter
+        : game.loserSeasonEloAfter,
+  };
 };
+
+/**
+ * Removes the latest game and returns both players to what they were before
+ * it. With expectedId nothing is removed unless that game is still the latest,
+ * so a repeated request can't take another game with it.
+ */
+const removeLatestGame = (
+  gameType: "8ball" | "9ball" = "8ball",
+  expectedId?: number,
+): Promise<GameModel> =>
+  withLock("ratings", async (transaction) => {
+    const latest = await GameModel.findOne({
+      where: { gameType },
+      order: NEWEST_FIRST,
+      transaction,
+    });
+    if (expectedId !== undefined && latest?.id !== expectedId)
+      throw new NotLatestGameError("The latest game has changed");
+    if (!latest) throw Error("No games in database");
+
+    await GameModel.destroy({ where: { id: latest.id }, transaction });
+
+    for (const [playerId, eloBefore] of [
+      [latest.winnerId, latest.winnerEloBefore],
+      [latest.loserId, latest.loserEloBefore],
+    ] as const) {
+      const { seasonId, seasonElo } = await getSeasonStateFromGames(
+        playerId,
+        gameType,
+        transaction,
+      );
+      await updatePlayerById(
+        playerId,
+        gameType === "9ball"
+          ? {
+              nineBallElo: eloBefore,
+              nineBallSeasonElo: seasonElo,
+              nineBallLatestSeasonId: seasonId,
+            }
+          : { elo: eloBefore, seasonElo, latestSeasonId: seasonId },
+        transaction,
+      );
+    }
+
+    return latest;
+  });
 
 export {
   removeLatestGame,
