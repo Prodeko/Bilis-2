@@ -779,6 +779,7 @@ const findTrackByBadge = (tracks: PlayerBadgeTrack[], badgeId: string) =>
 
 export {
   findTrackByBadge,
+  getBallNumber,
   getPlayerProgress,
   getBadgeDefinition,
   MANUAL_BADGE_IDS,

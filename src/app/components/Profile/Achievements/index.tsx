@@ -5,7 +5,7 @@ import { Tooltip } from "@ui/Tooltip";
 import type { AchievementStats } from "@common/utils/achievements";
 import { getPlayerProgress } from "@common/utils/achievements";
 
-import { BadgeTrackItem } from "./BadgeTrackItem";
+import { BadgeTracks } from "./BadgeTracks";
 
 interface Props {
   stats: AchievementStats;
@@ -17,9 +17,6 @@ const Achievements = ({ stats, seasonTopTen, awardedBadgeIds }: Props) => {
   const progress = getPlayerProgress(stats, { seasonTopTen, awardedBadgeIds });
   const xpToNextLevel = progress.nextLevelXp - progress.xp;
   const barColor = POOL_BALL_COLORS[progress.levelColor]?.base;
-  const unlockedCount = progress.badges.filter(
-    (badge) => badge.unlocked,
-  ).length;
 
   return (
     <section
@@ -83,22 +80,7 @@ const Achievements = ({ stats, seasonTopTen, awardedBadgeIds }: Props) => {
       </div>
 
       <Card>
-        <div className="p-4 md:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 text-xl font-bold text-neutral-100 md:text-3xl">
-            <h2>Achievements</h2>
-            <p
-              aria-label={`${unlockedCount} of ${progress.badges.length} unlocked`}
-              className="tabular-nums"
-            >
-              {unlockedCount} / {progress.badges.length}
-            </p>
-          </div>
-          <ul className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-x-2 gap-y-8 md:grid-cols-5">
-            {progress.badgeTracks.map((track) => (
-              <BadgeTrackItem key={track.id} track={track} />
-            ))}
-          </ul>
-        </div>
+        <BadgeTracks tracks={progress.badgeTracks} />
       </Card>
     </section>
   );
