@@ -1,15 +1,8 @@
 import { max, round } from "lodash";
 import type { ComponentProps } from "react";
-import {
-  FiCalendar,
-  FiFolder,
-  FiPlay,
-  FiTarget,
-  FiTrendingUp,
-} from "react-icons/fi";
+import { FiCalendar, FiPlay, FiTarget, FiTrendingUp } from "react-icons/fi";
 
 import { DEFAULT_ELO } from "@common/utils/constants";
-import { formatIsoStringToDate } from "@common/utils/helperFunctions";
 import { getProfile } from "@server/db/players/profile";
 
 import Achievements from "../Achievements";
@@ -31,21 +24,21 @@ const ProfileStats = async ({ playerId, ...props }: Props) => {
   } = await getProfile(playerId);
   const { elo } = player;
   const maxElo = max(timeSeries.map((g) => g.currentElo)) ?? elo;
-  const winsValue = `${playerStats.wonGames.toString()} (${round(
-    playerStats.winPercentage,
-    2,
-  ).toFixed(2)}%)`;
+  const formatPercentage = (value: number) => `${round(value, 1)}%`;
+  const season = playerStats.seasonal;
+  // Kauden Fargo jää talteen edelliseltä kaudelta, joten näytetään se vain,
+  // kun pelaaja on pelannut tällä kaudella
+  const playedThisSeason = season.totalGames > 0;
 
   return (
     <div {...props} className="p-12">
-      <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 2xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 2xl:grid-cols-4">
         <ProfileStat
           label="Fargo"
           Icon={FiTrendingUp}
           subStatistics={[
-            { label: "Current", value: round(elo, 2).toFixed(2) },
-            { label: "All-time best", value: round(maxElo, 2).toFixed(2) },
-            { label: "Seasonal best", value: "TBD" },
+            { label: "Current", value: Math.round(elo).toString() },
+            { label: "All-time best", value: Math.round(maxElo).toString() },
           ]}
         />
         <ProfileStat
@@ -53,25 +46,15 @@ const ProfileStats = async ({ playerId, ...props }: Props) => {
           Icon={FiPlay}
           subStatistics={[
             { label: "Total", value: playerStats.totalGames.toString() },
-            { label: "Wins", value: winsValue },
+            {
+              label: "Wins",
+              value: `${playerStats.wonGames} (${formatPercentage(
+                playerStats.winPercentage,
+              )})`,
+            },
             {
               label: "Longest win streak",
               value: playerStats.longestWinStreak.toString(),
-            },
-          ]}
-        />
-        <ProfileStat
-          Icon={FiFolder}
-          label="History"
-          subStatistics={[
-            { label: "ID", value: playerId.toString() },
-            {
-              label: "Created",
-              value: formatIsoStringToDate(player.createdAt),
-            },
-            {
-              label: "Updated",
-              value: formatIsoStringToDate(player.updatedAt),
             },
           ]}
         />
@@ -96,20 +79,25 @@ const ProfileStats = async ({ playerId, ...props }: Props) => {
         <ProfileStat
           Icon={FiCalendar}
           label="Seasonal"
-          subStatistics={[
-            {
-              label: "Fargo",
-              value: round(player.seasonElo, 2).toFixed(2) ?? DEFAULT_ELO,
-            },
-            {
-              label: "Games",
-              value: playerStats.seasonal.totalGames?.toString() ?? 0,
-            },
-            {
-              label: "Win %",
-              value: playerStats.seasonal.winPercentage?.toString() ?? "NaN",
-            },
-          ]}
+          subStatistics={
+            playedThisSeason
+              ? [
+                  {
+                    label: "Fargo",
+                    value: Math.round(
+                      player.seasonElo ?? DEFAULT_ELO,
+                    ).toString(),
+                  },
+                  { label: "Games", value: season.totalGames.toString() },
+                  {
+                    label: "Wins",
+                    value: `${season.wonGames} (${formatPercentage(
+                      season.winPercentage,
+                    )})`,
+                  },
+                ]
+              : [{ label: "No games this season", value: "" }]
+          }
         />
       </div>
       <Achievements

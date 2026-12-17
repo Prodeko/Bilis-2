@@ -2,8 +2,16 @@ import { Card } from "@ui/Card";
 import { POOL_BALL_COLORS, PoolBall } from "@ui/PoolBall";
 import { Tooltip } from "@ui/Tooltip";
 
-import type { AchievementStats } from "@common/utils/achievements";
-import { getPlayerProgress } from "@common/utils/achievements";
+import type { AchievementStats, XpBreakdown } from "@common/utils/achievements";
+import {
+  STREAK_BONUS_FROM,
+  XP_PER_BADGE_BALL,
+  XP_PER_GAME,
+  XP_PER_STREAK_WIN,
+  XP_PER_UNDER_TABLE_WIN,
+  XP_PER_WIN,
+  getPlayerProgress,
+} from "@common/utils/achievements";
 
 import { BadgeTracks } from "./BadgeTracks";
 
@@ -12,6 +20,27 @@ interface Props {
   seasonRank: number | null;
   awardedBadgeIds: string[];
 }
+
+// Mistä XP tulee ja paljonko siitä saa
+const XP_SOURCES: { key: keyof XpBreakdown; label: string; rule: string }[] = [
+  { key: "games", label: "Games", rule: `${XP_PER_GAME} per game` },
+  { key: "wins", label: "Wins", rule: `+${XP_PER_WIN} per win` },
+  {
+    key: "underTableWins",
+    label: "Under the table",
+    rule: `+${XP_PER_UNDER_TABLE_WIN} per win`,
+  },
+  {
+    key: "winStreaks",
+    label: "Win streaks",
+    rule: `+${XP_PER_STREAK_WIN} from win ${STREAK_BONUS_FROM} in a row`,
+  },
+  {
+    key: "achievements",
+    label: "Achievements",
+    rule: `${XP_PER_BADGE_BALL} × ball number`,
+  },
+];
 
 const Achievements = ({ stats, seasonRank, awardedBadgeIds }: Props) => {
   const progress = getPlayerProgress(stats, { seasonRank, awardedBadgeIds });
@@ -68,12 +97,26 @@ const Achievements = ({ stats, seasonRank, awardedBadgeIds }: Props) => {
                 striped
               />
             </div>
-            <Tooltip id="level-details">
+            <Tooltip id="level-details" wide>
               <p className="font-bold tabular-nums text-yellow-300">
                 {progress.xp} / {progress.nextLevelXp} XP
               </p>
               <p className="mt-1">{xpToNextLevel} XP to the next level</p>
-              <p className="mt-1">10 XP per game, 5 XP per win</p>
+              <dl className="mt-3 grid grid-cols-[auto_auto] gap-x-4 gap-y-1.5 text-left">
+                {XP_SOURCES.map(({ key, label, rule }) => (
+                  <div className="contents" key={key}>
+                    <dt>
+                      {label}
+                      <span className="block text-xs text-neutral-400">
+                        {rule}
+                      </span>
+                    </dt>
+                    <dd className="text-right font-semibold tabular-nums">
+                      {progress.xpBreakdown[key]}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </Tooltip>
           </div>
         </Card>

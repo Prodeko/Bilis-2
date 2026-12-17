@@ -28,7 +28,16 @@ export interface BackgroundReward extends BaseReward {
   className: string;
 }
 
-export type Reward = NicknameReward | EmojiReward | BackgroundReward;
+export interface FrameReward extends BaseReward {
+  kind: "emojiFrameId";
+  className: string;
+}
+
+export type Reward =
+  | NicknameReward
+  | EmojiReward
+  | BackgroundReward
+  | FrameReward;
 export type RewardKind = Reward["kind"];
 export type RewardChoices = Record<RewardKind, string | null>;
 
@@ -291,12 +300,98 @@ export const REWARDS: Reward[] = [
     badgeIds: ["five-hundred-games"],
     className: "bg-space",
   },
+  // Kehys profiilin emojin ympärillä
+  {
+    kind: "emojiFrameId",
+    id: "prodeko",
+    name: "Prodeko",
+    badgeIds: [],
+    className: "frame frame-prodeko",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "rainbow",
+    name: "Rainbow",
+    badgeIds: [],
+    className: "frame frame-rainbow",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "bronze",
+    name: "Bronze",
+    badgeIds: ["five-games-in-day"],
+    className: "frame frame-bronze",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "felt",
+    name: "Green felt",
+    badgeIds: ["four-week-streak"],
+    className: "frame frame-felt",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "eight-ball",
+    name: "Eight ball",
+    badgeIds: ["fargo-500"],
+    className: "frame frame-eight-ball",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "nine-ball",
+    name: "Nine ball",
+    badgeIds: ["first-nine-ball-win"],
+    className: "frame frame-nine-ball",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "silver",
+    name: "Silver",
+    badgeIds: ["five-giants"],
+    className: "frame frame-silver",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "sunrise",
+    name: "Sunrise",
+    badgeIds: ["first-game-of-week"],
+    className: "frame frame-sunrise",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "night",
+    name: "Night shift",
+    badgeIds: ["last-game-of-week"],
+    className: "frame frame-night",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "flame",
+    name: "Flame",
+    badgeIds: ["twenty-games-in-day"],
+    className: "frame frame-flame",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "gold",
+    name: "Gold",
+    badgeIds: ["vesiviikko-first", "fargo-600"],
+    className: "frame frame-gold",
+  },
+  {
+    kind: "emojiFrameId",
+    id: "holographic",
+    name: "Holographic",
+    badgeIds: ["twenty-five-giants"],
+    className: "frame frame-holographic",
+  },
 ];
 
 export const REWARD_KINDS: RewardKind[] = [
   "nicknameStyleId",
   "animatedEmojiId",
   "backgroundId",
+  "emojiFrameId",
 ];
 
 export const getReward = <K extends RewardKind>(

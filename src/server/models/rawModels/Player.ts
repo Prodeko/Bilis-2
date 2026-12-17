@@ -29,6 +29,8 @@ class Player extends Model {
 
   declare backgroundId: string | null;
 
+  declare emojiFrameId: string | null;
+
   declare nineBallElo: number;
 
   declare nineBallSeasonElo: number | null;
@@ -90,6 +92,11 @@ Player.init(
       defaultValue: null,
     },
     backgroundId: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      defaultValue: null,
+    },
+    emojiFrameId: {
       type: DataTypes.STRING,
       allowNull: true,
       defaultValue: null,

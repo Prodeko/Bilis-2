@@ -13,6 +13,7 @@ import {
   getPlayerProgress,
 } from "@common/utils/achievements";
 import { formatFullName } from "@common/utils/helperFunctions";
+import { getReward } from "@common/utils/rewards";
 import { ProfileBackground } from "@components/Profile/ProfileBackground";
 import { getProfile } from "@server/db/players/profile";
 
@@ -53,7 +54,10 @@ export const ProfileHeader = async ({ playerId, ...props }: Props) => {
       <div className="relative col-span-full grid h-72 w-full grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-12 p-12">
         <Link
           aria-label="Change emoji"
-          className="group/edit relative flex aspect-square h-full items-center justify-center rounded-[50%] bg-white text-7xl font-bold shadow-lg"
+          className={`group/edit relative flex aspect-square h-full items-center justify-center rounded-[50%] bg-white text-7xl font-bold shadow-lg ${
+            getReward("emojiFrameId", player.emojiFrameId)?.className ?? ""
+          }`}
+          data-animate="always"
           href={`${editUrl}#emoji`}
         >
           <PlayerEmoji player={player} />

@@ -176,6 +176,150 @@
       animation: nick-shine 3.5s ease-in-out infinite;
     }
   }
+
+  /* Profiilin emojin kehys: valkoinen ympyrä, jonka reunassa on --frame */
+  .frame {
+    border: var(--frame-width, 0.5rem) solid transparent;
+    background:
+      linear-gradient(#fff, #fff) padding-box,
+      var(--frame) border-box;
+  }
+
+  .frame-prodeko {
+    --frame: linear-gradient(135deg, #7db8ff, #1d4ed8);
+  }
+
+  .frame-rainbow {
+    --frame: conic-gradient(
+      #ff7b7b,
+      #ffab5e,
+      #ffe066,
+      #6fe39a,
+      #6ec3ff,
+      #b28bff,
+      #ff7b7b
+    );
+  }
+
+  .frame-bronze {
+    --frame: linear-gradient(135deg, #f0bf91, #8a4b22 50%, #e0a370);
+  }
+
+  .frame-felt {
+    --frame: linear-gradient(135deg, #2fa361, #0b4d2a);
+  }
+
+  /* Kasipallon kiiltävä musta pinta */
+  .frame-eight-ball {
+    --frame: linear-gradient(135deg, #4b5160, #16181d 40%, #000);
+  }
+
+  /* Ysipallon keltainen raita */
+  .frame-nine-ball {
+    --frame: repeating-conic-gradient(#f5b81c 0 45deg, #f8fafc 45deg 60deg);
+  }
+
+  .frame-silver {
+    --frame: linear-gradient(
+      135deg,
+      #f4f7fb,
+      #8d9bb0 45%,
+      #e8edf3 55%,
+      #7d8aa0
+    );
+  }
+
+  .frame-sunrise {
+    --frame: linear-gradient(135deg, #ffd36b, #ff8f6b, #ff7eb3);
+  }
+
+  .frame-night {
+    --frame: linear-gradient(135deg, #9fb7ff, #3b2d7a 45%, #0b1a4a);
+  }
+
+  .frame-flame,
+  .frame-gold {
+    background-size:
+      100% 100%,
+      100% 300%;
+    background-position:
+      0 0,
+      0 100%;
+  }
+
+  .frame-flame {
+    --frame: linear-gradient(
+      #ff5436,
+      #ffa02e,
+      #fff0a0,
+      #ffa02e,
+      #ff5436,
+      #ffa02e,
+      #fff0a0
+    );
+  }
+
+  .frame-gold {
+    --frame: linear-gradient(
+      #b8860b,
+      #f2b93b 35%,
+      #fffbe0 50%,
+      #f2b93b 65%,
+      #b8860b
+    );
+  }
+
+  .frame-holographic {
+    --frame: conic-gradient(
+      from var(--frame-angle),
+      #a8f0ff,
+      #d9b8ff,
+      #ffc2e8,
+      #fff3b8,
+      #a8f0ff
+    );
+  }
+
+  /* Liikkuvat kehykset liikkuvat profiilissa aina, valinnoissa osoittaessa */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-animate="always"].frame-flame,
+    [data-animate="always"] .frame-flame,
+    [data-animate]:hover .frame-flame {
+      animation: frame-rise 2.5s linear infinite;
+    }
+
+    [data-animate="always"].frame-gold,
+    [data-animate="always"] .frame-gold,
+    [data-animate]:hover .frame-gold {
+      animation: frame-rise 3.5s ease-in-out infinite alternate;
+    }
+
+    [data-animate="always"].frame-holographic,
+    [data-animate="always"] .frame-holographic,
+    [data-animate]:hover .frame-holographic {
+      animation: frame-spin 4s linear infinite;
+    }
+  }
+}
+
+@property --frame-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes frame-rise {
+  to {
+    background-position:
+      0 0,
+      0 0;
+  }
+}
+
+@keyframes frame-spin {
+  to {
+    --frame-angle: 360deg;
+  }
 }
 
 @keyframes nick-shine {

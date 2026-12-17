@@ -20,6 +20,7 @@ import {
   type Reward,
   type RewardChoices,
   type RewardKind,
+  getReward,
   isRewardUnlocked,
 } from "@common/utils/rewards";
 import { Field } from "@components/Player/PlayerForm/Field";
@@ -49,6 +50,7 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
     nicknameStyleId: player.nicknameStyleId ?? null,
     animatedEmojiId: player.animatedEmojiId ?? null,
     backgroundId: player.backgroundId ?? null,
+    emojiFrameId: player.emojiFrameId ?? null,
   };
   const [rewards, setRewards] = useState(saved);
   const [featuredBadgeId, setFeaturedBadgeId] = useState<string | null>(
@@ -147,6 +149,17 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
     </span>
   );
 
+  const frameClass = (frameId: string | null) =>
+    getReward("emojiFrameId", frameId)?.className ?? "";
+
+  const framePreview = (frameId: string | null) => (
+    <span
+      className={`mx-auto mt-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-2xl [--frame-width:0.25rem] ${frameClass(frameId)}`}
+    >
+      <PlayerEmoji player={preview} />
+    </span>
+  );
+
   return (
     <form className="pb-12" onSubmit={save}>
       <div className="sticky top-0 z-30 flex items-center gap-3 bg-neutral-900 px-3 py-4 md:gap-6 md:px-8">
@@ -186,7 +199,10 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
               backgroundId={rewards.backgroundId}
               sizes="40rem"
             />
-            <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white text-3xl md:h-24 md:w-24 md:text-5xl">
+            <span
+              className={`relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white text-3xl [--frame-width:0.3rem] md:h-24 md:w-24 md:text-5xl ${frameClass(rewards.emojiFrameId)}`}
+              data-animate="always"
+            >
               <PlayerEmoji player={preview} />
             </span>
             <span className="relative flex min-w-0 flex-col items-start gap-3">
@@ -330,6 +346,26 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
                   ),
                 })),
               ]}
+            </div>
+          </Section>
+
+          <Section
+            highlighted={highlighted === "frame"}
+            id="frame"
+            title="Emoji frame"
+          >
+            <div className={tileGrid}>
+              <OptionTile
+                checked={rewards.emojiFrameId === null}
+                group="emojiFrameId"
+                id="none"
+                label="No frame"
+                onSelect={() => setReward("emojiFrameId", null)}
+                preview={framePreview(null)}
+              />
+              {renderRewards("emojiFrameId", (reward) => ({
+                preview: framePreview(reward.id),
+              }))}
             </div>
           </Section>
 

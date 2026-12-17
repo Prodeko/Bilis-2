@@ -21,7 +21,7 @@ const ProfileStat = ({ label, Icon, subStatistics }: Props) => {
               key={label}
               className="w-full truncate text-xl font-medium text-neutral-400"
             >
-              {label}: {value}
+              {value === "" ? label : `${label}: ${value}`}
             </p>
           ))}
         </div>

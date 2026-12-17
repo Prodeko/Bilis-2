@@ -26,6 +26,7 @@ const player = withId.extend({
   nicknameStyleId: z.string().nullable().optional(),
   animatedEmojiId: z.string().nullable().optional(),
   backgroundId: z.string().nullable().optional(),
+  emojiFrameId: z.string().nullable().optional(),
 });
 type Player = z.infer<typeof player>;
 
@@ -48,6 +49,7 @@ const newPlayer = player
     nicknameStyleId: true,
     animatedEmojiId: true,
     backgroundId: true,
+    emojiFrameId: true,
   });
 type NewPlayer = z.infer<typeof newPlayer>;
 const playerUpdate = newPlayer.partial().extend({
@@ -55,6 +57,7 @@ const playerUpdate = newPlayer.partial().extend({
   nicknameStyleId: z.string().nullable().optional(),
   animatedEmojiId: z.string().nullable().optional(),
   backgroundId: z.string().nullable().optional(),
+  emojiFrameId: z.string().nullable().optional(),
 });
 type PlayerUpdate = z.infer<typeof playerUpdate>;
 
