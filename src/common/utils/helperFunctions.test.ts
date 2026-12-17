@@ -1,4 +1,7 @@
-import { calculateLongestContinuousSequence } from "./helperFunctions";
+import {
+  calculateLongestContinuousSequence,
+  formatShortGameTime,
+} from "./helperFunctions";
 
 describe("calculateLongestContinuousSequence", () => {
   describe("input array", () => {
@@ -70,5 +73,30 @@ describe("calculateLongestContinuousSequence", () => {
     test.each(falsyInputs)("%p counts as falsy", (input) => {
       expect(calculateLongestContinuousSequence([input])).toBe(0);
     });
+  });
+});
+
+describe("formatShortGameTime", () => {
+  const now = new Date("2026-12-18T12:00:00Z");
+
+  test("shows the day and time for games this year, in Finnish time", () => {
+    expect(formatShortGameTime(new Date("2026-02-12T20:20:00Z"), now)).toBe(
+      "12.2. 22.20",
+    );
+    expect(formatShortGameTime(new Date("2026-07-01T06:05:00Z"), now)).toBe(
+      "1.7. 9.05",
+    );
+  });
+
+  test("shows the date only for older games", () => {
+    expect(formatShortGameTime(new Date("2025-02-12T20:20:00Z"), now)).toBe(
+      "12.2.2025",
+    );
+  });
+
+  test("a game on New Year's Eve night belongs to the Finnish year", () => {
+    expect(formatShortGameTime(new Date("2025-12-31T22:30:00Z"), now)).toBe(
+      "1.1. 0.30",
+    );
   });
 });

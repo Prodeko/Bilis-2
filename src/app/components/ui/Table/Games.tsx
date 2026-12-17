@@ -73,7 +73,7 @@ export const gameColumns = [
     cell: (info) => info.getValue(),
   }),
   columnHelper.accessor("winnerFargo", {
-    header: "Winner Fargo",
+    header: "Fargo",
     cell: (info) => info.getValue(),
   }),
   columnHelper.accessor("loser", {
@@ -81,7 +81,7 @@ export const gameColumns = [
     cell: (info) => info.getValue(),
   }),
   columnHelper.accessor("loserFargo", {
-    header: "Loser Fargo",
+    header: "Fargo",
     cell: (info) => info.getValue(),
   }),
 ];

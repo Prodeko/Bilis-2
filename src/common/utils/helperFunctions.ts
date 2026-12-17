@@ -109,6 +109,19 @@ export const createSmoothScrollFn = (domElementId: string) => {
  * @param isoStringDate - Date in isoString format
  * @returns Localized, formatted date string
  */
+/**
+ * Short game time for narrow lists, in Finnish time: "12.2. 22.20" this year,
+ * "12.2.2025" for older games.
+ */
+export const formatShortGameTime = (date: Date, now = new Date()) => {
+  const part = (value: Date, options: Intl.DateTimeFormatOptions) =>
+    value.toLocaleString("fi-FI", { ...options, timeZone: "Europe/Helsinki" });
+  const day = part(date, { day: "numeric", month: "numeric" });
+  const year = part(date, { year: "numeric" });
+  if (year !== part(now, { year: "numeric" })) return `${day}${year}`;
+  return `${day} ${part(date, { hour: "numeric", minute: "2-digit" })}`;
+};
+
 export const formatIsoStringToDate = (isoStringDate: string | Date) => {
   const date = new Date(isoStringDate);
   return date.toLocaleString("fi-FI", {
