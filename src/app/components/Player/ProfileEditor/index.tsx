@@ -320,7 +320,7 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
                   group="backgroundId"
                   id="default"
                   key="default"
-                  label="Photo"
+                  label="Default"
                   onSelect={() => setReward("backgroundId", null)}
                   preview={
                     <span className="relative block h-14 overflow-hidden rounded-t-xl">
