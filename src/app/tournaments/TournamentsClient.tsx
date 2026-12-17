@@ -126,6 +126,13 @@ export const TournamentsClient = ({ initialTournaments }: Props) => {
                   />
                 )}
                 {tournament.name}
+                {/* Samannimiset turnaukset erottaa päivämäärästä */}
+                {tournaments.filter(({ name }) => name === tournament.name)
+                  .length > 1 && (
+                  <span className="font-normal opacity-70">
+                    {formatDate(tournament.createdAt)}
+                  </span>
+                )}
               </button>
             ))}
           </nav>
