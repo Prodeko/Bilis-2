@@ -51,6 +51,7 @@ export const OptionTile = ({
         {preview}
         <span
           className={`block truncate py-2 ${locked && !preview ? "px-6" : "px-2"}`}
+          title={label}
         >
           <span className={labelClassName}>{label}</span>
         </span>

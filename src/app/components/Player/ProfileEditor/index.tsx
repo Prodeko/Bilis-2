@@ -35,7 +35,7 @@ interface Props {
 }
 
 const tileGrid =
-  "grid grid-cols-[repeat(auto-fill,minmax(min(7rem,100%),1fr))] gap-3";
+  "grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] gap-3";
 
 export const ProfileEditor = ({ player, badgeTracks }: Props) => {
   const router = useRouter();
@@ -154,7 +154,7 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
 
   const framePreview = (frameId: string | null) => (
     <span
-      className={`mx-auto mt-3 flex h-14 w-14 items-center justify-center rounded-full bg-white text-2xl [--frame-width:0.25rem] ${frameClass(frameId)}`}
+      className={`mx-auto mt-2 flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl [--frame-width:0.25rem] ${frameClass(frameId)}`}
     >
       <PlayerEmoji player={preview} />
     </span>
@@ -188,8 +188,8 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 px-3 pt-6 md:px-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-4 px-3 pt-4 md:px-8 lg:grid-cols-2">
+        <div className="flex flex-col gap-4">
           <div
             aria-label="Preview"
             className="sticky top-24 z-20 flex h-40 items-center gap-4 overflow-hidden rounded-2xl p-4 shadow-xl ring-1 ring-neutral-600 md:gap-5 md:p-6"
@@ -259,20 +259,86 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
                   group="nicknameStyleId"
                   id="default"
                   label="White"
-                  labelClassName="text-base font-bold"
+                  labelClassName="font-bold"
                   onSelect={() => setReward("nicknameStyleId", null)}
                 />
                 {renderRewards("nicknameStyleId", (reward) => ({
-                  labelClassName: `text-base font-bold ${
+                  labelClassName: `font-bold ${
                     reward.kind === "nicknameStyleId" ? reward.className : ""
                   }`,
                 }))}
               </div>
             </fieldset>
           </Section>
+
+          <Section
+            highlighted={highlighted === "badge"}
+            id="badge"
+            title="Featured badge"
+          >
+            <div className={tileGrid}>
+              <OptionTile
+                checked={featuredBadgeId === null}
+                group="featured-badge"
+                id="none"
+                label="No badge"
+                onSelect={() => setFeaturedBadgeId(null)}
+                preview={
+                  <span className="mx-auto mt-3 block h-9 w-9 rounded-full border-2 border-dashed border-neutral-500" />
+                }
+              />
+              {badgeTracks.map(({ id, name, ball, current, nextText }) => (
+                <OptionTile
+                  checked={current !== null && featuredBadgeId === current.id}
+                  group="featured-badge"
+                  id={id}
+                  key={id}
+                  label={current?.name ?? name}
+                  lockedHint={current ? undefined : nextText ?? name}
+                  onSelect={() => current && setFeaturedBadgeId(current.id)}
+                  preview={
+                    <span className="flex justify-center pt-3">
+                      <PoolBall number={ball} size="sm" />
+                    </span>
+                  }
+                />
+              ))}
+            </div>
+          </Section>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
+          <Section
+            highlighted={highlighted === "background"}
+            id="background"
+            title="Background"
+          >
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
+              {[
+                <OptionTile
+                  checked={rewards.backgroundId === null}
+                  group="backgroundId"
+                  id="default"
+                  key="default"
+                  label="Default"
+                  onSelect={() => setReward("backgroundId", null)}
+                  preview={
+                    <span className="relative block h-14 overflow-hidden rounded-t-xl">
+                      <ProfileBackground backgroundId={null} sizes="20rem" />
+                    </span>
+                  }
+                />,
+                ...renderRewards("backgroundId", (reward) => ({
+                  preview: (
+                    <span className="relative block h-14 overflow-hidden rounded-t-xl">
+                      <ProfileBackground backgroundId={reward.id} />
+                    </span>
+                  ),
+                })),
+              ]}
+            </div>
+          </Section>
+
           <Section
             action={
               <button
@@ -319,37 +385,6 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
           </Section>
 
           <Section
-            highlighted={highlighted === "background"}
-            id="background"
-            title="Background"
-          >
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
-              {[
-                <OptionTile
-                  checked={rewards.backgroundId === null}
-                  group="backgroundId"
-                  id="default"
-                  key="default"
-                  label="Photo"
-                  onSelect={() => setReward("backgroundId", null)}
-                  preview={
-                    <span className="relative block h-20 overflow-hidden rounded-t-xl">
-                      <ProfileBackground backgroundId={null} sizes="20rem" />
-                    </span>
-                  }
-                />,
-                ...renderRewards("backgroundId", (reward) => ({
-                  preview: (
-                    <span className="relative block h-20 overflow-hidden rounded-t-xl">
-                      <ProfileBackground backgroundId={reward.id} />
-                    </span>
-                  ),
-                })),
-              ]}
-            </div>
-          </Section>
-
-          <Section
             highlighted={highlighted === "frame"}
             id="frame"
             title="Emoji frame"
@@ -366,41 +401,6 @@ export const ProfileEditor = ({ player, badgeTracks }: Props) => {
               {renderRewards("emojiFrameId", (reward) => ({
                 preview: framePreview(reward.id),
               }))}
-            </div>
-          </Section>
-
-          <Section
-            highlighted={highlighted === "badge"}
-            id="badge"
-            title="Featured badge"
-          >
-            <div className={tileGrid}>
-              <OptionTile
-                checked={featuredBadgeId === null}
-                group="featured-badge"
-                id="none"
-                label="No badge"
-                onSelect={() => setFeaturedBadgeId(null)}
-                preview={
-                  <span className="mx-auto mt-3 block h-9 w-9 rounded-full border-2 border-dashed border-neutral-500" />
-                }
-              />
-              {badgeTracks.map(({ id, name, ball, current, nextText }) => (
-                <OptionTile
-                  checked={current !== null && featuredBadgeId === current.id}
-                  group="featured-badge"
-                  id={id}
-                  key={id}
-                  label={current?.name ?? name}
-                  lockedHint={current ? undefined : nextText ?? name}
-                  onSelect={() => current && setFeaturedBadgeId(current.id)}
-                  preview={
-                    <span className="flex justify-center pt-3">
-                      <PoolBall number={ball} size="sm" />
-                    </span>
-                  }
-                />
-              ))}
             </div>
           </Section>
         </div>
