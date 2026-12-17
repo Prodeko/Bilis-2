@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { getBadgeDefinition } from "./achievements";
 import { REWARDS, REWARD_KINDS, findRewardError } from "./rewards";
@@ -70,5 +70,15 @@ describe("rewards", () => {
         [],
       ),
     ).toBeNull();
+  });
+
+  test("every frame has its own style", () => {
+    for (const reward of REWARDS)
+      if (reward.kind === "emojiFrameId")
+        expect(
+          readFileSync("src/styles/globals.css", "utf8").includes(
+            `.${reward.className.split(" ")[1]} {`,
+          ),
+        ).toBe(true);
   });
 });
