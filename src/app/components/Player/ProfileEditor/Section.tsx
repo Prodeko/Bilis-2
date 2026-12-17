@@ -25,8 +25,8 @@ export const Section = ({
     id={id}
   >
     <Card>
-      <div className="p-4 md:p-6">
-        <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="p-4 md:p-5">
+        <div className="mb-3 flex items-center justify-between gap-4">
           <h2 className="text-xl font-bold" id={`${id}-title`}>
             {title}
           </h2>
