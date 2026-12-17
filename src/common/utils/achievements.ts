@@ -24,6 +24,8 @@ export interface ExtraAchievementStats extends PeriodStats {
   mostGamesInDay: number;
   longestWeekStreak: number;
   tournamentWins: number;
+  // Voitot, jotka olivat putken kolmas tai myöhempi voitto
+  streakBonusWins: number;
 }
 
 export type AchievementStats = ExtraAchievementStats &
@@ -54,9 +56,19 @@ const LEVEL_TITLES = [
 
 const XP_PER_GAME = 10;
 const XP_PER_WIN = 5;
-// Paljonko seuraava taso maksaa edellistä enemmän
-const COST_STEP_BEFORE_TUPSU = 50;
-const COST_STEP_AFTER_TUPSU = 100;
+// Harvinainen, joten se palkitaan reilusti
+const XP_PER_UNDER_TABLE_WIN = 50;
+// Putken kolmannesta voitosta alkaen
+const XP_PER_STREAK_WIN = 10;
+const STREAK_BONUS_FROM = 3;
+// Kertoimena tason pallon numero: ensimmäinen taso 25, kasipallo 200
+const XP_PER_BADGE_BALL = 25;
+// Kausisijoitus vaihtelee, eikä taso saa laskea sen mukana
+const NO_XP_TRACK_IDS = ["season"];
+// Paljonko seuraava taso maksaa edellistä enemmän. Saavutukset, pohjat ja
+// putket tuplaavat XP:n, joten tasot maksavat kaksi kertaa vanhan verran.
+const COST_STEP_BEFORE_TUPSU = 100;
+const COST_STEP_AFTER_TUPSU = 200;
 
 const MANUAL_BADGE_IDS = [
   "vesiviikko-first",
@@ -774,8 +786,17 @@ const EIGHT_BALL = 8;
 const getBallNumber = (level: number, tierCount: number) =>
   level === tierCount ? EIGHT_BALL : level;
 
+export interface XpBreakdown {
+  games: number;
+  wins: number;
+  underTableWins: number;
+  winStreaks: number;
+  achievements: number;
+}
+
 export interface PlayerProgress {
   xp: number;
+  xpBreakdown: XpBreakdown;
   level: number;
   levelTitle: string;
   levelColor: number;
@@ -826,8 +847,6 @@ const getPlayerProgress = (
   stats: AchievementStats,
   options: { seasonRank: number | null; awardedBadgeIds: string[] },
 ): PlayerProgress => {
-  const xp = stats.totalGames * XP_PER_GAME + stats.wonGames * XP_PER_WIN;
-  const levelProgress = getLevelProgress(xp);
   const metrics: Record<BadgeMetric, number> = {
     games: stats.totalGames,
     wins: stats.wonGames,
@@ -906,9 +925,28 @@ const getPlayerProgress = (
     },
   );
 
+  const xpBreakdown: XpBreakdown = {
+    games: stats.totalGames * XP_PER_GAME,
+    wins: stats.wonGames * XP_PER_WIN,
+    underTableWins: stats.underTableWins * XP_PER_UNDER_TABLE_WIN,
+    winStreaks: stats.streakBonusWins * XP_PER_STREAK_WIN,
+    achievements: badgeTracks
+      .filter(({ id }) => !NO_XP_TRACK_IDS.includes(id))
+      .flatMap(({ tiers }) =>
+        tiers.map((tier, index) =>
+          tier.unlocked
+            ? XP_PER_BADGE_BALL * getBallNumber(index + 1, tiers.length)
+            : 0,
+        ),
+      )
+      .reduce((sum, xp) => sum + xp, 0),
+  };
+  const xp = Object.values(xpBreakdown).reduce((sum, part) => sum + part, 0);
+
   return {
     xp,
-    ...levelProgress,
+    xpBreakdown,
+    ...getLevelProgress(xp),
     badges: badgeTracks.flatMap(({ tiers }) => tiers),
     badgeTracks,
   };
@@ -925,7 +963,14 @@ const findTrackByBadge = (tracks: PlayerBadgeTrack[], badgeId: string) =>
 export {
   findTrackByBadge,
   getBallNumber,
+  getLevelProgress,
   getPlayerProgress,
+  STREAK_BONUS_FROM,
+  XP_PER_BADGE_BALL,
+  XP_PER_GAME,
+  XP_PER_STREAK_WIN,
+  XP_PER_UNDER_TABLE_WIN,
+  XP_PER_WIN,
   getBadgeDefinition,
   MANUAL_BADGE_IDS,
 };

@@ -4,7 +4,7 @@ import type {
   ExtraAchievementStats,
   PeriodStats,
 } from "@common/utils/achievements";
-import { GIANT_FARGO_GAP } from "@common/utils/achievements";
+import { GIANT_FARGO_GAP, STREAK_BONUS_FROM } from "@common/utils/achievements";
 import { DEFAULT_ELO } from "@common/utils/constants";
 import dbConf from "@server/utils/dbConf";
 
@@ -80,6 +80,7 @@ const getGameStats = async (
     `--sql
     WITH player_games AS (
       SELECT
+        id,
         game_type,
         winner_id = :playerId AS won,
         under_table,
@@ -107,6 +108,20 @@ const getGameStats = async (
       ) AS numbered_weeks
       GROUP BY streak
     ),
+    -- Saman putken voitoilla on takanaan yhtä monta tappiota
+    eight_ball_wins AS (
+      SELECT ROW_NUMBER() OVER (
+        PARTITION BY losses_before ORDER BY played_at, id
+      ) AS place_in_streak
+      FROM (
+        SELECT id, played_at, won,
+          COUNT(*) FILTER (WHERE NOT won)
+            OVER (ORDER BY played_at, id) AS losses_before
+        FROM player_games
+        WHERE game_type = '8ball'
+      ) AS numbered
+      WHERE won
+    ),
     finals AS (
       SELECT DISTINCT ON (tournament_id) tournament_id, winner_id
       FROM tournament_matches
@@ -133,7 +148,11 @@ const getGameStats = async (
         FROM finals
         JOIN tournaments ON tournaments.id = finals.tournament_id
         WHERE tournaments.status = 'complete' AND finals.winner_id = :playerId
-      )::int AS "tournamentWins"
+      )::int AS "tournamentWins",
+      (
+        SELECT COUNT(*) FROM eight_ball_wins
+        WHERE place_in_streak >= :streakBonusFrom
+      )::int AS "streakBonusWins"
     FROM player_games
   `,
     {
@@ -142,6 +161,7 @@ const getGameStats = async (
         playerId,
         giantGap: GIANT_FARGO_GAP,
         defaultElo: DEFAULT_ELO,
+        streakBonusFrom: STREAK_BONUS_FROM,
       },
     },
   );

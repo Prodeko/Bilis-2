@@ -1,4 +1,8 @@
-import { type AchievementStats, getPlayerProgress } from "./achievements";
+import {
+  type AchievementStats,
+  getLevelProgress,
+  getPlayerProgress,
+} from "./achievements";
 
 const noStats: AchievementStats = {
   totalGames: 0,
@@ -22,6 +26,7 @@ const noStats: AchievementStats = {
   lastOfMonth: 0,
   lastOfYear: 0,
   tournamentWins: 0,
+  streakBonusWins: 0,
 };
 
 const getTrack = (
@@ -190,46 +195,93 @@ describe("badge tracks", () => {
 });
 
 describe("player level", () => {
-  const getLevel = (totalGames: number, wonGames: number) =>
-    getPlayerProgress(
-      { ...noStats, totalGames, wonGames },
-      { seasonRank: null, awardedBadgeIds: [] },
-    );
-
   test("starts from level 1", () => {
-    expect(getLevel(0, 0)).toMatchObject({
+    expect(getLevelProgress(0)).toMatchObject({
       level: 1,
       levelTitle: "Fuksi",
-      nextLevelXp: 50,
+      nextLevelXp: 100,
       progressToNextLevel: 0,
     });
   });
 
   test("levels up exactly at the threshold", () => {
-    expect(getLevel(4, 0)).toMatchObject({ level: 1, progressToNextLevel: 80 });
-    expect(getLevel(5, 0)).toMatchObject({ level: 2, progressToNextLevel: 0 });
+    expect(getLevelProgress(80)).toMatchObject({
+      level: 1,
+      progressToNextLevel: 80,
+    });
+    expect(getLevelProgress(100)).toMatchObject({
+      level: 2,
+      progressToNextLevel: 0,
+    });
   });
 
   test("the next ball changes color with the title", () => {
-    expect(getLevel(178, 89)).toMatchObject({
+    expect(getLevelProgress(4499)).toMatchObject({
       level: 9,
       levelColor: 3,
       nextLevelColor: 4,
     });
   });
 
-  // Puolet peleistä voitettu
   test.each([
-    [22, 3, "Fuksi"],
-    [24, 4, "Maisterifuksi"],
-    [84, 7, "Tupsufuksi"],
-    [178, 9, "Tupsufuksi"],
-    [180, 10, "Tupsu"],
-    [460, 15, "Tripsu"],
-    [940, 20, "Fabu"],
-    [1620, 25, "Alumni"],
-    [10000, 55, "Alumni"],
-  ])("%i games is level %i, %s", (games, level, levelTitle) => {
-    expect(getLevel(games, games / 2)).toMatchObject({ level, levelTitle });
+    [599, 3, "Fuksi"],
+    [600, 4, "Maisterifuksi"],
+    [2100, 7, "Tupsufuksi"],
+    [4500, 10, "Tupsu"],
+    [11500, 15, "Tripsu"],
+    [23500, 20, "Fabu"],
+    [40500, 25, "Alumni"],
+  ])("%i xp is level %i, %s", (xp, level, levelTitle) => {
+    expect(getLevelProgress(xp)).toMatchObject({ level, levelTitle });
+  });
+
+  describe("xp", () => {
+    const xpOf = (
+      stats: Partial<typeof noStats>,
+      seasonRank: number | null = null,
+    ) =>
+      getPlayerProgress(
+        { ...noStats, ...stats },
+        { seasonRank, awardedBadgeIds: [] },
+      ).xpBreakdown;
+
+    test("games, wins, under the table wins and streaks all count", () => {
+      expect(
+        xpOf({
+          totalGames: 4,
+          wonGames: 3,
+          underTableWins: 1,
+          streakBonusWins: 1,
+        }),
+      ).toMatchObject({
+        games: 40,
+        wins: 15,
+        underTableWins: 50,
+        winStreaks: 10,
+      });
+    });
+
+    test("harder achievements give more xp", () => {
+      // Eka peli on ensimmäinen taso, 10 peliä toinen
+      expect(xpOf({ totalGames: 1 }).achievements).toBe(25);
+      expect(xpOf({ totalGames: 10 }).achievements).toBe(25 + 50);
+      // Sarjan viimeinen taso on kasipallo
+      const all = xpOf({ totalGames: 1500 }).achievements;
+      expect(all - xpOf({ totalGames: 1499 }).achievements).toBe(200);
+    });
+
+    test("the season rank gives no xp, so the level never drops", () => {
+      expect(xpOf({}, 1).achievements).toBe(0);
+    });
+
+    test("the total is the sum of the parts", () => {
+      const progress = getPlayerProgress(
+        { ...noStats, totalGames: 30, wonGames: 20, underTableWins: 2 },
+        { seasonRank: null, awardedBadgeIds: [] },
+      );
+      expect(progress.xp).toBe(
+        Object.values(progress.xpBreakdown).reduce((a, b) => a + b, 0),
+      );
+    });
   });
 });
