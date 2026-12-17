@@ -22,7 +22,11 @@ export const prepareLeaderboardData = (data: Player[]): LeaderboardPlayer[] => {
     position: `${index + 1}.`,
     fullName: (
       <span className="w-full truncate">
-        <PlayerName animate={index < 3 ? "always" : "hover"} player={row} />
+        <PlayerName
+          animate={index < 3 ? "always" : "hover"}
+          player={row}
+          short
+        />
       </span>
     ),
     fargo: round(row.elo),

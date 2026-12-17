@@ -48,12 +48,14 @@ const HomeLayout = ({
       setTimeout(() => document?.getElementById("queue")?.focus(), 1);
   };
 
+  // Pelilista saa enemmän tilaa kuin jono, ja matalalla näytöllä reunat ovat
+  // kapeammat, jotta pelejä mahtuu useampi
   return (
     <div
       id="home-layout"
       ref={parent}
       {...props}
-      className="grid max-h-full grid-cols-3 grid-rows-2 gap-6 p-12"
+      className="grid max-h-full grid-cols-3 grid-rows-[2fr_3fr] gap-6 p-6 [@media(min-height:900px)]:p-12"
       onKeyDown={handleKeyDown}
     >
       <ModalProvider recentPlayers={recentPlayers} reducer={modalReducer}>

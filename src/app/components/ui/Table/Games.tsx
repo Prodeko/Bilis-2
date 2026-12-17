@@ -28,7 +28,7 @@ export const prepareGamesData = (data: RecentGame[]): TableGame[] => {
         className="min-h-full w-fit truncate border-b-2 border-transparent transition-all duration-100 hover:border-b-primary-300 active:border-b-primary-200"
         href={`/player/${game.winnerId}`}
       >
-        <PlayerName player={game.winner} />
+        <PlayerName player={game.winner} short />
       </Link>
     ),
     winnerFargo: (
@@ -45,7 +45,7 @@ export const prepareGamesData = (data: RecentGame[]): TableGame[] => {
         className="min-h-full w-fit truncate border-b-2 border-transparent transition-all duration-100 hover:border-b-primary-300 active:border-b-primary-200"
         href={`/player/${game.loserId}`}
       >
-        <PlayerName player={game.loser} />
+        <PlayerName player={game.loser} short />
       </Link>
     ),
     loserFargo: (

@@ -24,7 +24,10 @@ export const MainHeader = async ({ title = "Biliskilke", ...props }: Props) => {
     ? `${currentSeason.name ? `${currentSeason.name}, ` : ""}päättyy ${currentSeason.end.toLocaleDateString("fi-FI", { timeZone: "Europe/Helsinki" })}`
     : null;
   return (
-    <header {...props} className="relative grid h-72 grid-cols-6 items-center">
+    <header
+      {...props}
+      className="relative grid h-44 grid-cols-6 items-center [@media(min-height:900px)]:h-72"
+    >
       <Image
         src={billiardPic}
         alt="Billiard Table"
@@ -32,7 +35,7 @@ export const MainHeader = async ({ title = "Biliskilke", ...props }: Props) => {
         fill
         priority
       />
-      <div className="relative col-span-full grid h-72 w-full grid-cols-3 items-center justify-between gap-6 bg-gradient-to-tr from-neutral-900 to-neutral-800 px-12  opacity-80">
+      <div className="relative col-span-full grid h-44 w-full grid-cols-3 items-center justify-between gap-6 bg-gradient-to-tr from-neutral-900 to-neutral-800 px-12 opacity-80  [@media(min-height:900px)]:h-72">
         <div>
           <HeaderTitle title={title} />
           <div className="pl-6">
