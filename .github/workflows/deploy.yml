@@ -33,6 +33,17 @@ jobs:
           tenant-id: ${{ secrets.TENANT_ID }}
           subscription-id: ${{ secrets.SUBSCRIPTION_ID }}
 
+      # Without this the app can't download the new image, and the restart
+      # takes the whole site down. Stop before anything is changed.
+      - name: Check that the app can use the image registry
+        run: |
+          uses_identity=$(az webapp config show -g prodeko-rg -n bilis2 \
+            --query acrUseManagedIdentityCreds -o tsv)
+          if [ "$uses_identity" != "true" ]; then
+            echo "::error::bilis2 has no access to the image registry. Turn on acrUseManagedIdentityCreds."
+            exit 1
+          fi
+
       - name: Docker login to ACR
         uses: azure/docker-login@v2
         with:
@@ -45,11 +56,17 @@ jobs:
           docker build -f Dockerfile.prod . -t ${{ secrets.REGISTRY_LOGIN_SERVER }}/bilis/bilis
           docker push ${{ secrets.REGISTRY_LOGIN_SERVER }}/bilis/bilis
 
+      - name: Save the start time
+        run: echo "DEPLOY_STARTED=$(date -u +%Y-%m-%dT%H:%M:%S)" >> "$GITHUB_ENV"
+
       - name: Deploy from ACR
         uses: azure/webapps-deploy@v3
         with:
           app-name: "bilis2"
           images: ${{ secrets.REGISTRY_LOGIN_SERVER }}/bilis/bilis
+
+      - name: Wait until the new version is running
+        run: .github/scripts/wait-for-start.sh prodeko-rg bilis2 "$GITHUB_SHA" "$DEPLOY_STARTED"
 
       - name: Azure logout
         if: always()
