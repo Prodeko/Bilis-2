@@ -17,6 +17,7 @@
     "build": "next build",
     "start": "NODE_ENV=production node server.js",
     "test": "yarn jest",
+    "test:e2e": "bash e2e/run.sh",
     "cypress": "cypress run",
     "build-and-test": "yarn build && yarn start-server-and-test start 3000 'cypress'",
     "lint": "biome lint .",
