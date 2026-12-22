@@ -71,7 +71,12 @@ before(async () => {
   for (let attempt = 1; ; attempt++) {
     const response = await request("GET", "/api/infoscreen").catch(() => null);
     if (response?.status === 200) {
-      assert.deepEqual(response.body.overall, [], "The database is not empty");
+      // Vain run.sh:n lisäämä pelaaja, muuten kanta ei ole testikanta
+      assert.deepEqual(
+        response.body.overall.map(({ name }: Json) => name),
+        ["Matti "],
+        "This is not the test database",
+      );
       return;
     }
     if (attempt === 30)
@@ -80,7 +85,7 @@ before(async () => {
   }
 });
 
-test("the main pages work with an empty database", async () => {
+test("the main pages work before any games", async () => {
   for (const path of ["/", "/9-ball", "/stats", "/tournaments"])
     await page(path);
 });
@@ -99,6 +104,13 @@ test("players can be created, found and edited", async () => {
   const edited = await ok("PUT", `/api/player/${alice.id}`, { motto: "Uusi" });
   assert.equal(edited.motto, "Uusi");
   assert.equal(edited.firstName, "Alice");
+});
+
+test("an old player without a last name can be found and opened", async () => {
+  const [matti] = await ok("GET", "/api/player?query=matti");
+  assert.equal(matti.lastName, "");
+  await ok("GET", `/api/player/${matti.id}`);
+  await page(`/player/${matti.id}`, "Matti");
 });
 
 test("invalid and duplicate players are rejected", async () => {

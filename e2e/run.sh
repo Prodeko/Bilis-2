@@ -58,6 +58,12 @@ migrate up
 migrate down --to 0
 migrate up
 
+# Tuotannossa on vanhoja pelaajia ilman sukunimeä, eikä niitä voi luoda
+# rajapinnan kautta
+docker exec "$NAME-db" psql -q -U bilis -d bilis -v ON_ERROR_STOP=1 -c "
+  INSERT INTO players (first_name, last_name, elo, created_at, updated_at)
+  VALUES ('Matti', '', 400, now(), now())"
+
 echo "--- Start the app"
 # NODE_TLS_REJECT_UNAUTHORIZED: testikannan varmenne on itse allekirjoitettu
 docker run -d --name "$NAME-app" --network "$NAME" --network-alias app \
