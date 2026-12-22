@@ -15,6 +15,8 @@ class Game extends Model {
 
   declare underTable: boolean;
 
+  declare gameType: "8ball" | "9ball";
+
   declare winnerSeasonEloBefore: number;
 
   declare loserSeasonEloBefore: number;
@@ -81,6 +83,11 @@ Game.init(
       type: DataTypes.BOOLEAN,
       defaultValue: false,
     },
+    gameType: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "8ball",
+    },
   },
   {
     sequelize: dbConf.sequelize,
@@ -102,8 +109,8 @@ Game.init(
       },
     },
     hooks: {
-      async afterCreate(attrs) {
-        await attrs.reload();
+      async afterCreate(attrs, { transaction }) {
+        await attrs.reload({ transaction });
       },
     },
     indexes: [

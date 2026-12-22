@@ -1,14 +1,12 @@
-import type { Dispatch, SetStateAction } from "react";
-
-import type { Player, RecentGame } from "@common/types";
+import type { Player } from "@common/types";
 import { AddGameModal } from "@components/Homepage/AddGame/AddGameModal";
 
 type Props = {
   onOpen: () => void;
   onClose: () => void;
-  setGames: Dispatch<SetStateAction<RecentGame[]>>;
   open: boolean;
   recentPlayers: Player[];
+  gameType?: "8ball" | "9ball";
 };
 
 export const AddGameButton = (props: Props) => {

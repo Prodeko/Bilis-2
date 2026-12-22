@@ -93,7 +93,7 @@ export const Queue = ({ cardProps }: Props) => {
             onBlur={closeDropdown}
             onFocus={openDropdown}
             onChange={handleChange}
-            placeholder="Add player to queue"
+            placeholder="Add player"
             onKeyDown={handleKeyPress}
           />
           <Dropdown
@@ -106,12 +106,21 @@ export const Queue = ({ cardProps }: Props) => {
           />
         </InputDropdownWrapper>
       </TitleRow>
-      <Table
-        dataRows={prepareQueueData(queue, dispatch)}
-        columns={queueColumns}
-        columnStartIndices={[1, 4, -1]}
-        rowOnClick={tableRowClick}
-      />
+      {queue.length === 0 ? (
+        <p
+          className="px-6 py-4 text-neutral-400"
+          style={{ gridColumn: "1 / -1" }}
+        >
+          The queue is empty. Add the next players with the search above.
+        </p>
+      ) : (
+        <Table
+          dataRows={prepareQueueData(queue, dispatch)}
+          columns={queueColumns}
+          columnStartIndices={[1, 4, -1]}
+          rowOnClick={tableRowClick}
+        />
+      )}
     </Card>
   );
 };

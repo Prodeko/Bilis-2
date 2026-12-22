@@ -5,7 +5,7 @@ import { PlayerLayoutInner } from "@components/Player/PlayerLayout/Inner";
 const NewPlayerPage = async () => {
   return (
     <PlayerLayoutInner>
-      <BackButton route={"/player"} />
+      <BackButton route="/" />
       <PlayerForm />
     </PlayerLayoutInner>
   );

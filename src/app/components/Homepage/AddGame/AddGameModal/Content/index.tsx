@@ -1,17 +1,25 @@
-import type { Dispatch, SetStateAction } from "react";
+import { useEffect } from "react";
 
-import type { RecentGame } from "@common/types";
 import { GameCreation } from "@components/Homepage/AddGame/AddGameModal/Content/GameCreation";
 import { PlayerSelection } from "@components/Homepage/AddGame/AddGameModal/Content/PlayerSelection";
-import { useModalState } from "@state/Modal";
+import { setFocus, setSelectedIdx, useModalState } from "@state/Modal";
 
 type Props = {
   onClose: () => void;
-  setGames: Dispatch<SetStateAction<RecentGame[]>>;
+  gameType: "8ball" | "9ball";
 };
 
-export const Content = ({ onClose, setGames }: Props) => {
-  const [{ game }] = useModalState();
+export const Content = ({ onClose, gameType }: Props) => {
+  const [{ game, refs }, dispatch] = useModalState();
+
+  // Avattaessa kirjoitus alkaa suoraan ensimmäisen puuttuvan pelaajan hausta
+  useEffect(() => {
+    const side = game.winnerId ? "loser" : "winner";
+    dispatch(setFocus(side));
+    dispatch(setSelectedIdx(0));
+    refs?.[side]?.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0_,1fr)]">
@@ -23,12 +31,14 @@ export const Content = ({ onClose, setGames }: Props) => {
           playerId={game.winnerId}
           otherPlayerId={game.loserId}
           side={"winner"}
+          gameType={gameType}
         />
-        <GameCreation setGames={setGames} onClose={onClose} />
+        <GameCreation onClose={onClose} gameType={gameType} />
         <PlayerSelection
           playerId={game.loserId}
           otherPlayerId={game.winnerId}
           side={"loser"}
+          gameType={gameType}
         />
       </div>
     </div>

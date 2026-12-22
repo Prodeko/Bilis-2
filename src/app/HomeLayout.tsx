@@ -12,6 +12,7 @@ import { Games } from "@components/Homepage/Games";
 import { Leaderboard } from "@components/Homepage/Leaderboard";
 import { Queue } from "@components/Homepage/Queue";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { useAutoRefresh } from "@hooks/useAutoRefresh";
 import { ModalProvider, reducer as modalReducer } from "@state/Modal";
 import { QueueProvider, reducer } from "@state/Queue";
 
@@ -21,16 +22,18 @@ interface Props extends DivProps {
   leaderboard: Player[];
   recentPlayers: Player[];
   recentGames: RecentGame[];
+  gameType?: "8ball" | "9ball";
 }
 
 const HomeLayout = ({
   leaderboard,
   recentPlayers,
   recentGames,
+  gameType = "8ball",
   ...props
 }: Props) => {
   const [parent] = useAutoAnimate<HTMLDivElement>({ duration: 250 });
-  const [games, setGames] = useState<RecentGame[]>(recentGames);
+  useAutoRefresh();
   const [gameModalOpen, setGameModalOpen] = useState(false);
   const closeModal = () => setGameModalOpen(false);
   const openModal = () => setGameModalOpen(true);
@@ -77,12 +80,11 @@ const HomeLayout = ({
               onClose={closeModal}
               onOpen={openModal}
               open={gameModalOpen}
-              setGames={setGames}
               recentPlayers={recentPlayers}
+              gameType={gameType}
             />
             <Games
-              games={games}
-              setGames={setGames}
+              games={recentGames}
               cardProps={{
                 style: {
                   gridColumn: "2 / -1",

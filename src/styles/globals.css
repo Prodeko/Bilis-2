@@ -2,6 +2,332 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  /* Valokuvat ja niiden tekijät: public/backgrounds. Tummennus pitää nimen
+     luettavana. */
+  .bg-rainbow {
+    background:
+      linear-gradient(rgb(0 0 0 / 25%), rgb(0 0 0 / 25%)),
+      url("/backgrounds/rainbow.webp") center / cover,
+      #3a4050;
+  }
+
+  .bg-prodeko {
+    background:
+      linear-gradient(rgb(0 0 0 / 5%), rgb(0 0 0 / 5%)),
+      url("/backgrounds/prodeko.webp") center / cover,
+      #1c1812;
+  }
+
+  .bg-wappu {
+    background:
+      linear-gradient(rgb(0 0 0 / 50%), rgb(0 0 0 / 50%)),
+      url("/backgrounds/wappu.webp") center / cover,
+      #4a4560;
+  }
+
+  .bg-sauna {
+    background:
+      linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)),
+      url("/backgrounds/sauna.webp") center / cover,
+      #2a1810;
+  }
+
+  .bg-sitsit {
+    background:
+      linear-gradient(rgb(0 0 0 / 25%), rgb(0 0 0 / 25%)),
+      url("/backgrounds/sitsit.webp") center / cover,
+      #141038;
+  }
+
+  .bg-aurora {
+    background:
+      linear-gradient(rgb(0 0 0 / 25%), rgb(0 0 0 / 25%)),
+      url("/backgrounds/aurora.webp") center / cover,
+      #1a2a50;
+  }
+
+  .bg-rack {
+    background:
+      linear-gradient(rgb(0 0 0 / 15%), rgb(0 0 0 / 15%)),
+      url("/backgrounds/rack.webp") center / cover,
+      #33505e;
+  }
+
+  .bg-felt {
+    background:
+      linear-gradient(rgb(0 0 0 / 20%), rgb(0 0 0 / 20%)),
+      url("/backgrounds/felt.webp") center / cover,
+      #0d3a1c;
+  }
+
+  .bg-neon {
+    background:
+      linear-gradient(rgb(0 0 0 / 25%), rgb(0 0 0 / 25%)),
+      url("/backgrounds/neon.webp") center / cover,
+      #241a30;
+  }
+
+  .bg-space {
+    background:
+      linear-gradient(rgb(0 0 0 / 10%), rgb(0 0 0 / 10%)),
+      url("/backgrounds/space.webp") center / cover,
+      #12122a;
+  }
+
+  .nick-prodeko {
+    color: #7db8ff;
+  }
+
+  .nick-mint {
+    color: #7ff0c2;
+  }
+
+  .nick-neon-pink {
+    color: #ffc4ea;
+    text-shadow:
+      0 0 0.15em #ff2fa8,
+      0 0 0.5em #ff2fa8;
+  }
+
+  /* Kuin pallon numerokiekko */
+  .nick-eight-ball {
+    padding: 0 0.25em;
+    border-radius: 0.3em;
+    background: #f8fafc;
+    color: #0b0d12;
+  }
+
+  .nick-rainbow,
+  .nick-sunset,
+  .nick-flame,
+  .nick-holographic,
+  .nick-violet,
+  .nick-silver,
+  .nick-gold {
+    background-clip: text;
+    color: transparent;
+  }
+
+  .nick-rainbow {
+    background-image: linear-gradient(
+      90deg,
+      #ff7b7b,
+      #ffab5e,
+      #ffe066,
+      #6fe39a,
+      #6cc4ff,
+      #a99bff,
+      #f08cf0
+    );
+  }
+
+  .nick-sunset {
+    background-image: linear-gradient(90deg, #ffd36b, #ff8f6b, #ff7eb3);
+  }
+
+  .nick-flame {
+    background-image: linear-gradient(
+      180deg,
+      #fff0a0 15%,
+      #ffa02e 55%,
+      #ff5436
+    );
+  }
+
+  .nick-holographic {
+    background-image: linear-gradient(
+      105deg,
+      #a8f0ff,
+      #d9b8ff,
+      #ffc2e8,
+      #fff3b8,
+      #b5ffd9,
+      #a8f0ff
+    );
+    background-position: 100% 0;
+    background-size: 300% 100%;
+  }
+
+  .nick-violet {
+    background-image: linear-gradient(90deg, #b9a2ff, #f39bf0);
+  }
+
+  .nick-silver {
+    background-image: linear-gradient(180deg, #ffffff 25%, #9fb0c6 85%);
+  }
+
+  .nick-gold {
+    background-image: linear-gradient(
+      105deg,
+      #f2b93b 40%,
+      #fffbe0 50%,
+      #f2b93b 60%
+    );
+    background-position: 100% 0;
+    background-size: 300% 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-animate="always"] .nick-holographic,
+    [data-animate]:hover .nick-holographic,
+    [data-animate="always"] .nick-gold,
+    [data-animate]:hover .nick-gold {
+      animation: nick-shine 3.5s ease-in-out infinite;
+    }
+  }
+
+  /* Profiilin emojin kehys: valkoinen ympyrä, jonka reunassa on --frame */
+  .frame {
+    border: var(--frame-width, 0.5rem) solid transparent;
+    background:
+      linear-gradient(#fff, #fff) padding-box,
+      var(--frame) border-box;
+  }
+
+  .frame-prodeko {
+    --frame: linear-gradient(135deg, #7db8ff, #1d4ed8);
+  }
+
+  .frame-rainbow {
+    --frame: conic-gradient(
+      #ff7b7b,
+      #ffab5e,
+      #ffe066,
+      #6fe39a,
+      #6ec3ff,
+      #b28bff,
+      #ff7b7b
+    );
+  }
+
+  .frame-bronze {
+    --frame: linear-gradient(135deg, #f0bf91, #8a4b22 50%, #e0a370);
+  }
+
+  .frame-felt {
+    --frame: linear-gradient(135deg, #2fa361, #0b4d2a);
+  }
+
+  /* Kasipallon kiiltävä musta pinta */
+  .frame-eight-ball {
+    --frame: linear-gradient(135deg, #4b5160, #16181d 40%, #000);
+  }
+
+  /* Ysipallon keltainen raita */
+  .frame-nine-ball {
+    --frame: repeating-conic-gradient(#f5b81c 0 45deg, #f8fafc 45deg 60deg);
+  }
+
+  .frame-silver {
+    --frame: linear-gradient(
+      135deg,
+      #f4f7fb,
+      #8d9bb0 45%,
+      #e8edf3 55%,
+      #7d8aa0
+    );
+  }
+
+  .frame-sunrise {
+    --frame: linear-gradient(135deg, #ffd36b, #ff8f6b, #ff7eb3);
+  }
+
+  .frame-night {
+    --frame: linear-gradient(135deg, #9fb7ff, #3b2d7a 45%, #0b1a4a);
+  }
+
+  .frame-flame,
+  .frame-gold {
+    background-size:
+      100% 100%,
+      100% 300%;
+    background-position:
+      0 0,
+      0 100%;
+  }
+
+  .frame-flame {
+    --frame: linear-gradient(
+      #ff5436,
+      #ffa02e,
+      #fff0a0,
+      #ffa02e,
+      #ff5436,
+      #ffa02e,
+      #fff0a0
+    );
+  }
+
+  .frame-gold {
+    --frame: linear-gradient(
+      #b8860b,
+      #f2b93b 35%,
+      #fffbe0 50%,
+      #f2b93b 65%,
+      #b8860b
+    );
+  }
+
+  .frame-holographic {
+    --frame: conic-gradient(
+      from var(--frame-angle),
+      #a8f0ff,
+      #d9b8ff,
+      #ffc2e8,
+      #fff3b8,
+      #a8f0ff
+    );
+  }
+
+  /* Liikkuvat kehykset liikkuvat profiilissa aina, valinnoissa osoittaessa */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-animate="always"].frame-flame,
+    [data-animate="always"] .frame-flame,
+    [data-animate]:hover .frame-flame {
+      animation: frame-rise 2.5s linear infinite;
+    }
+
+    [data-animate="always"].frame-gold,
+    [data-animate="always"] .frame-gold,
+    [data-animate]:hover .frame-gold {
+      animation: frame-rise 3.5s ease-in-out infinite alternate;
+    }
+
+    [data-animate="always"].frame-holographic,
+    [data-animate="always"] .frame-holographic,
+    [data-animate]:hover .frame-holographic {
+      animation: frame-spin 4s linear infinite;
+    }
+  }
+}
+
+@property --frame-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes frame-rise {
+  to {
+    background-position:
+      0 0,
+      0 0;
+  }
+}
+
+@keyframes frame-spin {
+  to {
+    --frame-angle: 360deg;
+  }
+}
+
+@keyframes nick-shine {
+  to {
+    background-position: 0 0;
+  }
+}
+
 @layer base {
   input[type="number"]::-webkit-outer-spin-button,
   input[type="number"]::-webkit-inner-spin-button,

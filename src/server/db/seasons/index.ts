@@ -1,34 +1,40 @@
-import { Op, Sequelize } from "sequelize";
+import { Op, Sequelize, type Transaction } from "sequelize";
 
 import type { NewSeason } from "@common/types";
 import { SeasonModel } from "@server/models";
 
-const createSeason = async (season: NewSeason): Promise<SeasonModel> => {
-  const overlappingSeason = await SeasonModel.findOne({
+import { withLock } from "../lock";
+
+/** The season would share at least one day with another season. */
+export class SeasonOverlapError extends Error {}
+
+// Myös rajapäivät kuuluvat kauteen, joten sama päivä ei voi olla kahdessa
+const checkOverlap = async (
+  { start, end }: NewSeason,
+  transaction: Transaction,
+  ownId?: number,
+) => {
+  const overlapping = await SeasonModel.findOne({
     where: {
-      [Op.or]: [
-        {
-          [Op.and]: [
-            Sequelize.literal(`"start" <= '${season.start.toISOString()}'`),
-            Sequelize.literal(`"end" >= '${season.start.toISOString()}'`),
-          ],
-        },
-        {
-          [Op.and]: [
-            Sequelize.literal(`"start" <= '${season.end.toISOString()}'`),
-            Sequelize.literal(`"end" >= '${season.end.toISOString()}'`),
-          ],
-        },
-      ],
+      start: { [Op.lte]: end },
+      end: { [Op.gte]: start },
+      ...(ownId === undefined ? {} : { id: { [Op.ne]: ownId } }),
     },
+    transaction,
   });
-  if (overlappingSeason)
-    throw new Error("Season overlaps with existing season");
-  const createdSeason = await SeasonModel.create(season);
-  return createdSeason;
+  if (overlapping)
+    throw new SeasonOverlapError("Season overlaps with existing season");
 };
 
-const getCurrentSeason = async (): Promise<SeasonModel | null> => {
+const createSeason = (season: NewSeason): Promise<SeasonModel> =>
+  withLock("seasons", async (transaction) => {
+    await checkOverlap(season, transaction);
+    return SeasonModel.create(season, { transaction });
+  });
+
+const getCurrentSeason = async (
+  transaction?: Transaction,
+): Promise<SeasonModel | null> => {
   const currentSeason = await SeasonModel.findOne({
     where: {
       [Op.and]: [
@@ -36,6 +42,7 @@ const getCurrentSeason = async (): Promise<SeasonModel | null> => {
         Sequelize.literal('"end" >= current_date'),
       ],
     },
+    transaction,
   });
 
   return currentSeason;
@@ -51,15 +58,15 @@ const deleteSeason = async (id: number): Promise<number> => {
   return deletedSeason;
 };
 
-const updateSeason = async (id: number, data: NewSeason): Promise<number> => {
-  const updatedCount = await SeasonModel.update(data, {
-    where: {
-      id,
-    },
+const updateSeason = (id: number, data: NewSeason): Promise<number> =>
+  withLock("seasons", async (transaction) => {
+    await checkOverlap(data, transaction, id);
+    const [updatedCount] = await SeasonModel.update(data, {
+      where: { id },
+      transaction,
+    });
+    return updatedCount;
   });
-
-  return updatedCount[0];
-};
 
 const getSeasons = async (): Promise<SeasonModel[]> => {
   const seasons = await SeasonModel.findAll({

@@ -20,10 +20,11 @@ import { useQueueState } from "@state/Queue";
 type PlayerProps = {
   filterId: number | undefined;
   side: Side;
+  gameType: "8ball" | "9ball";
 };
 
-export const ChoosePlayer = ({ filterId, side }: PlayerProps) => {
-  const [{ playerSearchLists, selectedIdx }, dispatch] = useModalState();
+export const ChoosePlayer = ({ filterId, side, gameType }: PlayerProps) => {
+  const [{ playerSearchLists, selectedIdx, refs }, dispatch] = useModalState();
   const [queue] = useQueueState();
   const smoothScroll = createSmoothScrollFn(SmoothScrollId.Addgame);
 
@@ -35,9 +36,12 @@ export const ChoosePlayer = ({ filterId, side }: PlayerProps) => {
     queuePlayers?.[queuePlayers.length + selectedIdx] ||
     playerSearchList?.[selectedIdx];
 
-  const onChoose = () => {
-    dispatch(setFocus(side === "winner" ? "loser" : "winner"));
-    dispatch(setPlayerId(side, selectedPlayer?.id));
+  const onChoose = (playerId: number) => {
+    const otherSide = side === "winner" ? "loser" : "winner";
+    dispatch(setFocus(otherSide));
+    dispatch(setPlayerId(side, playerId));
+    // Hiiri on voinut jo siirtää tilan toiselle puolelle, jolloin tila ei muutu
+    refs?.[otherSide]?.current?.focus();
   };
 
   const handleKeyDown: KeyboardEventHandler<HTMLInputElement> = (e) => {
@@ -67,7 +71,7 @@ export const ChoosePlayer = ({ filterId, side }: PlayerProps) => {
         break;
 
       case "Enter":
-        onChoose();
+        if (selectedPlayer) onChoose(selectedPlayer.id);
         break;
     }
   };
@@ -78,7 +82,12 @@ export const ChoosePlayer = ({ filterId, side }: PlayerProps) => {
         <h3 className="flex h-12 w-full items-center justify-center rounded-t-xl bg-primary-800 text-2xl font-semibold capitalize text-white">
           Queue
         </h3>
-        <QueuePlayers onChoose={onChoose} side={side} players={queuePlayers} />
+        <QueuePlayers
+          onChoose={onChoose}
+          side={side}
+          players={queuePlayers}
+          gameType={gameType}
+        />
       </div>
       <div className="grid grid-rows-[auto_minmax(0_,1fr)] shadow-xl">
         <PlayerSearch side={side} handleKeyDown={handleKeyDown} />
@@ -86,6 +95,7 @@ export const ChoosePlayer = ({ filterId, side }: PlayerProps) => {
           onChoose={onChoose}
           side={side}
           playerSearchList={playerSearchList}
+          gameType={gameType}
         />
       </div>
     </div>

@@ -53,7 +53,7 @@ export const TableProvider = ({ data: initialData, pageCount }: Props) => {
             filterLoserEloMax: params.columnFilters.find(
               (filter) => filter.id === "loserEloAfter",
             )?.value?.[1],
-            filterCreatedAtMin: params.columnFilters.find(
+            filterTime: params.columnFilters.find(
               (filter) => filter.id === "time",
             )?.value,
             filterUnderTable: params.columnFilters.find(

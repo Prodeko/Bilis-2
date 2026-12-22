@@ -5,22 +5,30 @@ import dbConf from "@server/utils/dbConf";
 export const getPlayersWithStats = async () => {
   const response = (await dbConf.sequelize.query(
     `--sql
+    -- Pelit lasketaan ennen liitosta, jotta OR-ehto ei pakota käymään läpi kaikkia pareja
+    WITH player_games AS (
+      SELECT player_id, SUM(games) AS games, SUM(wins) AS wins
+      FROM (
+        SELECT winner_id AS player_id, COUNT(*) AS games, COUNT(*) AS wins
+        FROM games WHERE game_type = '8ball' GROUP BY winner_id
+        UNION ALL
+        SELECT loser_id, COUNT(*), 0
+        FROM games WHERE game_type = '8ball' GROUP BY loser_id
+      ) AS sides
+      GROUP BY player_id
+    )
+
     SELECT
       players.id,
       first_name,
       last_name,
       elo,
       emoji,
-      COUNT(games.id)::real as game_count,
-      SUM(CASE WHEN players.id = games.winner_id THEN 1 ELSE 0 END)::real as win_count,
-      CASE 
-        WHEN COUNT(games.id) = 0 THEN 0.0 
-        ELSE (SUM(CASE WHEN players.id = games.winner_id THEN 1 ELSE 0 END) * 100.0 / COUNT(games.id))::real
-      END as win_percentage
+      COALESCE(games, 0)::real as game_count,
+      COALESCE(wins, 0)::real as win_count,
+      COALESCE(wins * 100.0 / games, 0)::real as win_percentage
     FROM players
-    LEFT JOIN games
-    ON players.id = games.winner_id OR players.id = games.loser_id
-    GROUP BY 1,2,3,4,5
+    LEFT JOIN player_games ON players.id = player_games.player_id
     ORDER BY elo DESC
   `,
     { type: QueryTypes.SELECT },

@@ -23,7 +23,7 @@ export const Table = <Schema extends object>({
   setDisplayState,
 }: Props<Schema>) => {
   return (
-    <table className="w-full table-fixed border-collapse">
+    <table className="w-full table-fixed border-collapse self-start">
       <thead>
         {table.getHeaderGroups().map((headerGroup) => (
           <tr
@@ -134,6 +134,16 @@ export const Table = <Schema extends object>({
         ))}
       </thead>
       <tbody className="h-full overflow-y-auto">
+        {table.getRowModel().rows.length === 0 && (
+          <tr className="bg-neutral-700 text-xl text-neutral-200">
+            <td
+              className="p-6 text-center"
+              colSpan={table.getVisibleLeafColumns().length}
+            >
+              No results
+            </td>
+          </tr>
+        )}
         {table.getRowModel().rows.map((row) => {
           return (
             <tr

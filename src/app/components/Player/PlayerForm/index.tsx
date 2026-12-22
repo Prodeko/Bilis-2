@@ -7,55 +7,32 @@ import { HiUserAdd } from "react-icons/hi";
 
 import { TextButton } from "@ui/Buttons/TextButton";
 
-import {
-  type NewPlayer,
-  type Player,
-  player as playerParser,
-} from "@common/types";
+import { type NewPlayer, player as playerParser } from "@common/types";
 import { Field } from "@components/Player/PlayerForm/Field";
 
-type Props = {
-  player?: Player;
-};
-
-export const PlayerForm = ({ player }: Props) => {
-  const isUpdate = player !== undefined;
-
+export const PlayerForm = () => {
   const [playerData, setPlayerData] = useState<NewPlayer>({
-    firstName: player ? player.firstName : "",
-    lastName: player ? player.lastName : "",
-    nickname: player ? player.nickname : "",
-    motto: player ? player.motto : "",
-    emoji: player ? player.emoji : "",
+    firstName: "",
+    lastName: "",
+    nickname: "",
+    motto: "",
+    emoji: "",
   });
 
   const [emojiSelectorOpen, setEmojiSelectorOpen] = useState<boolean>(false);
   const [isButtonPressed, setButtonPressed] = useState(false);
-
+  const [error, setError] = useState("");
   const router = useRouter();
 
   const setPlayerKey = (key: keyof NewPlayer) => (val: unknown) => {
     setPlayerData((p) => ({ ...p, [key]: val }));
   };
 
-  const updatePlayer = (id: number) => async (oldPlayer: NewPlayer) => {
-    const res = await fetch(`/api/player/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(oldPlayer),
-    });
-    const data = await res.json();
-    const updatedPlayer = playerParser.parse(data);
-    router.push(`/player/${updatedPlayer.id}`);
-    router.refresh();
-  };
-
   const submitNewPlayer = async (newPlayer: NewPlayer) => {
     // Disabled while the request runs so a double click can't create the
     // player twice; enabled again if it fails, so the form can be retried
     setButtonPressed(true);
+    setError("");
     try {
       const res = await fetch("/api/player/", {
         method: "POST",
@@ -64,29 +41,33 @@ export const PlayerForm = ({ player }: Props) => {
         },
         body: JSON.stringify(newPlayer),
       });
+      if (res.status === 409) {
+        setError("A player with this name and nickname already exists.");
+        setButtonPressed(false);
+        return;
+      }
       const data = await res.json();
       const parsedPlayer = playerParser.parse(data);
       router.push(`/player/${parsedPlayer.id}`);
     } catch (error) {
       console.error("Creating the player failed", error);
+      setError("Creating the player failed. Try again.");
       setButtonPressed(false);
     }
   };
 
   const submit = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
-    const updateFunc = isUpdate ? updatePlayer(player.id) : submitNewPlayer;
-    updateFunc(playerData);
+    submitNewPlayer(playerData);
   };
 
-  const allFieldsValid = Object.values(playerData).every((v) => v !== "");
+  const allFieldsValid = Object.values(playerData).every(
+    (v) => v.trim() !== "",
+  );
   const isValid = allFieldsValid && emojiSelectorOpen === false;
 
   return (
     <div className="flex w-[80%] flex-col gap-8 px-8">
-      <h1 className="text-5xl font-bold">
-        {isUpdate ? "Update Profile" : "New Profile"}
-      </h1>
       <form className="flex flex-col items-start gap-8">
         <div className="flex w-full items-center gap-8">
           <div className="flex grow flex-col gap-4">
@@ -142,9 +123,14 @@ export const PlayerForm = ({ player }: Props) => {
           disabled={!isValid || isButtonPressed}
           onClick={submit}
           RightIcon={HiUserAdd}
-          text={isUpdate ? "Save changes" : "Create player"}
+          text="Create player"
           intent="primary"
         />
+        {error && (
+          <p className="text-lg text-red-200" role="alert">
+            {error}
+          </p>
+        )}
       </form>
     </div>
   );

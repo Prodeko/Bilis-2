@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import TimeSeriesChart from "@ui/TimeSeriesChart/TimeSeriesChart";
 
 import { PlayerComparison } from "@components/Profile/ProfileCharts/PlayerComparison";
-import { getPlayerDetailedGames } from "@server/db/games/derivatives";
+import { getProfile } from "@server/db/players/profile";
 
 type DivProps = ComponentProps<"div">;
 
@@ -12,19 +12,23 @@ interface Props extends DivProps {
 }
 
 const ProfileCharts = async ({ playerId, ...props }: Props) => {
-  const gameData = await getPlayerDetailedGames(playerId);
+  const { timeSeries } = await getProfile(playerId);
   return (
-    <div {...props} className="grid max-h-full grid-cols-2 gap-y-16 p-16">
-      <div className="grid max-h-full grid-rows-[auto_minmax(0_,1fr)] gap-y-4 text-neutral-50">
-        <h2 className="text-3xl font-medium text-neutral-100">Fargo Graph</h2>
+    <div
+      {...props}
+      className="grid grid-cols-1 gap-x-12 gap-y-12 p-6 lg:max-h-full lg:grid-cols-2 lg:px-12 lg:pb-12 lg:pt-4"
+    >
+      <div className="grid h-[28rem] min-w-0 grid-rows-[auto_minmax(0_,1fr)] gap-y-4 text-neutral-50 lg:h-auto lg:max-h-full">
+        <h2 className="text-3xl font-medium text-neutral-100">
+          All time Fargo
+        </h2>
         <TimeSeriesChart
-          gameData={gameData}
+          gameData={timeSeries}
           dataName="Fargo Data"
-          chartTitle="All Time Fargo"
           height="100%"
         />
       </div>
-      <div className="grid max-h-full grid-rows-[auto_minmax(0_,1fr)] gap-y-4 text-neutral-50">
+      <div className="grid h-[28rem] min-w-0 grid-rows-[auto_minmax(0_,1fr)] gap-y-4 text-neutral-50 lg:h-auto lg:max-h-full">
         <h2 className="text-3xl font-medium text-neutral-100">
           Player Comparison
         </h2>

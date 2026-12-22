@@ -2,6 +2,8 @@ import { round } from "lodash";
 import Link from "next/link";
 import { FiChevronRight } from "react-icons/fi";
 
+import { PlayerName } from "@ui/PlayerName";
+
 import type { RecentGame } from "@common/types";
 import { createColumnHelper } from "@tanstack/react-table";
 
@@ -26,7 +28,7 @@ export const prepareGamesData = (data: RecentGame[]): TableGame[] => {
         className="min-h-full w-fit truncate border-b-2 border-transparent transition-all duration-100 hover:border-b-primary-300 active:border-b-primary-200"
         href={`/player/${game.winnerId}`}
       >
-        {game.winner}
+        <PlayerName player={game.winner} />
       </Link>
     ),
     winnerFargo: (
@@ -43,7 +45,7 @@ export const prepareGamesData = (data: RecentGame[]): TableGame[] => {
         className="min-h-full w-fit truncate border-b-2 border-transparent transition-all duration-100 hover:border-b-primary-300 active:border-b-primary-200"
         href={`/player/${game.loserId}`}
       >
-        {game.loser}
+        <PlayerName player={game.loser} />
       </Link>
     ),
     loserFargo: (

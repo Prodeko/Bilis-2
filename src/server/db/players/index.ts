@@ -1,11 +1,20 @@
-import { Op, QueryTypes, Sequelize } from "sequelize";
+import { Op, QueryTypes, Sequelize, type Transaction } from "sequelize";
 
 import { type NewPlayer, type Player, newPlayer, player } from "@common/types";
 import { permutator } from "@common/utils/helperFunctions";
+import { REWARDS } from "@common/utils/rewards";
 import { PlayerModel } from "@server/models";
 import dbConf from "@server/utils/dbConf";
 
+import { withLock } from "../lock";
 import { getCurrentSeason } from "../seasons";
+
+const SEASON_REWARD_IDS = REWARDS.filter(
+  (reward) => reward.kind === "animatedEmojiId" && reward.onlyWhileUnlocked,
+).map((reward) => reward.id);
+
+/** A player with the same first name, last name and nickname exists. */
+export class PlayerExistsError extends Error {}
 
 const createPlayer = async (player: NewPlayer): Promise<PlayerModel> => {
   const parsedPlayer = newPlayer.parse(player);
@@ -13,12 +22,32 @@ const createPlayer = async (player: NewPlayer): Promise<PlayerModel> => {
     ...parsedPlayer,
     elo: 400,
   };
-  const createdPlayer = await PlayerModel.create(newPlayerWithElo);
-  return createdPlayer;
+  const sameText = (column: string, value: string) =>
+    Sequelize.where(
+      Sequelize.fn("lower", Sequelize.fn("trim", Sequelize.col(column))),
+      value.trim().toLowerCase(),
+    );
+
+  return withLock("newPlayer", async (transaction) => {
+    const existing = await PlayerModel.findOne({
+      where: {
+        [Op.and]: [
+          sameText("first_name", parsedPlayer.firstName),
+          sameText("last_name", parsedPlayer.lastName),
+          sameText("nickname", parsedPlayer.nickname),
+        ],
+      },
+      transaction,
+    });
+    if (existing) throw new PlayerExistsError("This player already exists");
+    return PlayerModel.create(newPlayerWithElo, { transaction });
+  });
 };
 
-const getPlayerById = async (id: number): Promise<PlayerModel | null> =>
-  PlayerModel.findByPk(id);
+const getPlayerById = async (
+  id: number,
+  transaction?: Transaction,
+): Promise<PlayerModel | null> => PlayerModel.findByPk(id, { transaction });
 
 const getRandomPlayer = (): Promise<PlayerModel | null> =>
   PlayerModel.findOne({
@@ -33,11 +62,12 @@ const getRandomPlayer = (): Promise<PlayerModel | null> =>
 const updatePlayerById = async (
   id: number,
   data: Partial<Player>,
+  transaction?: Transaction,
 ): Promise<PlayerModel> => {
-  const player = await getPlayerById(id);
+  const player = await getPlayerById(id, transaction);
   if (!player) throw Error(`Player with id ${id} not found`);
   if ("id" in data) throw Error("Updating player id is not allowed");
-  const updated = await player.update(data);
+  const updated = await player.update(data, { transaction });
   return updated;
 };
 
@@ -52,17 +82,85 @@ const clearPlayersDEV = () =>
 const getPlayers = async (
   amount?: number,
   seasonal?: boolean,
+  gameType: "8ball" | "9ball" = "8ball",
 ): Promise<PlayerModel[]> => {
   const season = seasonal ? await getCurrentSeason() : null;
+  // Kausien välissä kausilista on tyhjä
+  if (seasonal && !season) return [];
+  const ratingColumn =
+    gameType === "9ball"
+      ? seasonal
+        ? "nineBallSeasonElo"
+        : "nineBallElo"
+      : seasonal
+        ? "seasonElo"
+        : "elo";
   return PlayerModel.findAll({
     limit: amount,
-    order: [[seasonal ? "seasonElo" : "elo", "DESC"]],
+    order: [[ratingColumn, "DESC"]],
     where: seasonal
-      ? {
-          latestSeasonId: season?.id,
-        }
+      ? gameType === "9ball"
+        ? { nineBallLatestSeasonId: season?.id }
+        : { latestSeasonId: season?.id }
       : undefined,
   });
+};
+
+const getSeasonTopTenIds = async (): Promise<number[]> => {
+  const season = await getCurrentSeason();
+  if (!season) return [];
+
+  const topPlayers = await PlayerModel.findAll({
+    attributes: ["id"],
+    where: { latestSeasonId: season.id },
+    order: [
+      ["seasonElo", "DESC"],
+      ["id", "ASC"],
+    ],
+    limit: 10,
+  });
+
+  return topPlayers.map((player) => player.id);
+};
+
+/**
+ * The player's place in the current season, 1 is the best. Null when the
+ * player has no games this season. Ties go to the smaller id, the same way
+ * as in getSeasonTopTenIds.
+ */
+const getSeasonRank = async (playerId: number): Promise<number | null> => {
+  const [season, player] = await Promise.all([
+    getCurrentSeason(),
+    getPlayerById(playerId),
+  ]);
+  if (!season || player?.latestSeasonId !== season.id) return null;
+
+  const playersAhead = await PlayerModel.count({
+    where: {
+      latestSeasonId: season.id,
+      [Op.or]: [
+        { seasonElo: { [Op.gt]: player.seasonElo } },
+        { seasonElo: player.seasonElo, id: { [Op.lt]: playerId } },
+      ],
+    },
+  });
+  return playersAhead + 1;
+};
+
+// Top 10 -palkinto on käytössä vain niin kauan kuin pelaaja on listalla.
+// Kutsutaan aina, kun kauden järjestys voi muuttua.
+const clearExpiredSeasonRewards = async (): Promise<void> => {
+  const topTenIds = await getSeasonTopTenIds();
+  await PlayerModel.update(
+    { animatedEmojiId: null },
+    {
+      where: {
+        animatedEmojiId: SEASON_REWARD_IDS,
+        ...(topTenIds.length > 0 ? { id: { [Op.notIn]: topTenIds } } : {}),
+      },
+      silent: true,
+    },
+  );
 };
 
 const getLatestPlayers = async (
@@ -76,6 +174,7 @@ const getLatestPlayers = async (
         winner_id as player_id, 
         MAX(created_at) as last_game_time
       FROM games 
+      WHERE game_type = '8ball'
       GROUP BY winner_id
 
       UNION ALL
@@ -84,6 +183,7 @@ const getLatestPlayers = async (
         loser_id as player_id, 
         MAX(created_at) as last_game_time
       FROM games 
+      WHERE game_type = '8ball'
       GROUP BY loser_id
     ),
 
@@ -101,6 +201,9 @@ const getLatestPlayers = async (
       players.last_name as "lastName", 
       players.nickname,
       players.emoji,
+      players.nickname_style_id as "nicknameStyleId",
+      players.animated_emoji_id as "animatedEmojiId",
+      players.background_id as "backgroundId",
       players.motto,
       ${
         seasonal
@@ -166,12 +269,14 @@ const searchPlayers = async (
 };
 
 export {
+  clearExpiredSeasonRewards,
   clearPlayersDEV,
   createPlayer,
   getLatestPlayers,
   getPlayerById,
   getPlayers,
   getRandomPlayer,
+  getSeasonRank,
   searchPlayers,
   updatePlayerById,
 };

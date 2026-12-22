@@ -37,6 +37,17 @@ const loserGames = 50;
 
 const mockUpdatePlayerById = jest.fn();
 
+const TRANSACTION = "transaction";
+jest.mock("@server/utils/dbConf", () => ({
+  __esModule: true,
+  default: {
+    sequelize: {
+      query: jest.fn(),
+      transaction: (change: any) => change("transaction"),
+    },
+  },
+}));
+
 jest.mock("@server/db/players", () => ({
   getPlayerById: jest.fn((id) => {
     return players[id];
@@ -121,12 +132,14 @@ describe("create game", () => {
       expect.objectContaining({
         elo: mockWinner.elo + winnerEloChange,
       }),
+      TRANSACTION,
     );
     expect(mockUpdatePlayerById).toHaveBeenCalledWith(
       mockLoser.id,
       expect.objectContaining({
         elo: mockLoser.elo + loserEloChange,
       }),
+      TRANSACTION,
     );
   });
 

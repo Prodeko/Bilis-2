@@ -1,6 +1,6 @@
 "use client";
 
-import { type Dispatch, type SetStateAction, useState } from "react";
+import { useState } from "react";
 import { FiTrash2 } from "react-icons/fi";
 
 import { TextButton } from "@ui/Buttons/TextButton";
@@ -13,10 +13,9 @@ import { GameDeletionModal } from "@components/Homepage/Games/GameDeletionModal"
 
 interface Props {
   games: RecentGame[];
-  setGames: Dispatch<SetStateAction<RecentGame[]>>;
   cardProps: CardProps;
 }
-export const Games = ({ games, setGames, cardProps }: Props) => {
+export const Games = ({ games, cardProps }: Props) => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
 
   const closeModal = () => setModalVisible(false);
@@ -34,14 +33,11 @@ export const Games = ({ games, setGames, cardProps }: Props) => {
           intent="destructive"
           text={"Remove Latest"}
           RightIcon={FiTrash2}
+          disabled={games.length === 0}
           onClick={showModal}
         />
-        {modalVisible && (
-          <GameDeletionModal
-            games={games}
-            setGames={setGames}
-            closeModal={closeModal}
-          />
+        {modalVisible && games[0] && (
+          <GameDeletionModal latestGame={games[0]} closeModal={closeModal} />
         )}
       </TitleRow>
       <Table
