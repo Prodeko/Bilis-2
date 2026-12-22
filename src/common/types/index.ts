@@ -12,7 +12,8 @@ type WithId = z.infer<typeof withId>;
 // Player types
 const player = withId.extend({
   firstName: z.string().nonempty(),
-  lastName: z.string().nonempty(),
+  // Vanhoilta pelaajilta voi puuttua sukunimi
+  lastName: z.string(),
   nickname: z.string(),
   emoji: z.string().emoji().nonempty(),
   motto: z.string(),
